@@ -10,7 +10,44 @@ import clubPhoto from "./assets/db-cp.jpg";
 import clubLogoNk from "./assets/db-logonk.png";
 
 type SectionId = "intro" | "news" | "schedule" | "gallery";
-type PageView = "home" | "about" | "rule" | "apply" | "login";
+type PageView = "home" | "about" | "rule" | "apply" | "login" | "member";
+type MemberTab = "schedule" | "notice" | "roster";
+
+interface MemberRecord {
+  id: string;
+  generation: string;
+  name: string;
+  position: string;
+  status: "재학" | "군휴학" | "휴학 / 4학년";
+  role: string;
+  age: string;
+  photoUrl: string;
+}
+
+interface NoticeItem {
+  id: string;
+  title: string;
+  author: string;
+  date: string;
+  content: string;
+  pinned?: boolean;
+}
+
+interface OfficialScheduleItem {
+  id: string;
+  date: string;
+  title: string;
+  place: string;
+  category: string;
+  detail: string;
+}
+
+interface UserAccount {
+  username: string;
+  password: string;
+  name: string;
+  generation: string;
+}
 
 const INSTAGRAM_URL = "https://www.instagram.com/daybreak_sound/";
 const YOUTUBE_URL = "https://www.youtube.com/@Chanhyeok_ss";
@@ -67,6 +104,501 @@ const CLUB_RULES = [
     title: "회식 참석 강요 절~대 없음",
     sub: "근데 사람 많을수록 재밌더라~",
     important: false,
+  },
+];
+
+const INITIAL_ROSTER: MemberRecord[] = [
+  // 32기
+  {
+    id: "32-1",
+    generation: "32기",
+    name: "박재용",
+    position: "신디",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "26세",
+    photoUrl: "",
+  },
+  // 33기
+  {
+    id: "33-1",
+    generation: "33기",
+    name: "문우주",
+    position: "보컬",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "25세",
+    photoUrl: "",
+  },
+  {
+    id: "33-2",
+    generation: "33기",
+    name: "박윤수",
+    position: "",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "25세",
+    photoUrl: "",
+  },
+  {
+    id: "33-3",
+    generation: "33기",
+    name: "손주영",
+    position: "보컬",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "25세",
+    photoUrl: "",
+  },
+  {
+    id: "33-4",
+    generation: "33기",
+    name: "구윤지",
+    position: "보컬",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "25세",
+    photoUrl: "",
+  },
+  // 35기
+  {
+    id: "35-1",
+    generation: "35기",
+    name: "김혜윤",
+    position: "기타, 베이스",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "23세",
+    photoUrl: "",
+  },
+  {
+    id: "35-2",
+    generation: "35기",
+    name: "임단비",
+    position: "신디",
+    status: "재학",
+    role: "부원",
+    age: "23세",
+    photoUrl: "",
+  },
+  {
+    id: "35-3",
+    generation: "35기",
+    name: "정회윤",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "23세",
+    photoUrl: "",
+  },
+  {
+    id: "35-4",
+    generation: "35기",
+    name: "김태형",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "23세",
+    photoUrl: "",
+  },
+  {
+    id: "35-5",
+    generation: "35기",
+    name: "김재범",
+    position: "",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "23세",
+    photoUrl: "",
+  },
+  {
+    id: "35-6",
+    generation: "35기",
+    name: "오상준",
+    position: "보컬",
+    status: "재학",
+    role: "부원",
+    age: "23세",
+    photoUrl: "",
+  },
+  {
+    id: "35-7",
+    generation: "35기",
+    name: "정찬혁",
+    position: "신디, 퍼커션",
+    status: "재학",
+    role: "회장",
+    age: "23세",
+    photoUrl: "",
+  },
+  {
+    id: "35-8",
+    generation: "35기",
+    name: "정성우",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "23세",
+    photoUrl: "",
+  },
+  // 36기
+  {
+    id: "36-1",
+    generation: "36기",
+    name: "조계율",
+    position: "기타",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "22세",
+    photoUrl: "",
+  },
+  {
+    id: "36-2",
+    generation: "36기",
+    name: "채재훈",
+    position: "보컬",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "22세",
+    photoUrl: "",
+  },
+  {
+    id: "36-3",
+    generation: "36기",
+    name: "유지민",
+    position: "",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "22세",
+    photoUrl: "",
+  },
+  {
+    id: "36-4",
+    generation: "36기",
+    name: "오영진",
+    position: "",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "22세",
+    photoUrl: "",
+  },
+  {
+    id: "36-5",
+    generation: "36기",
+    name: "김다준",
+    position: "",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "22세",
+    photoUrl: "",
+  },
+  {
+    id: "36-6",
+    generation: "36기",
+    name: "김경민",
+    position: "보컬",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "22세",
+    photoUrl: "",
+  },
+  {
+    id: "36-7",
+    generation: "36기",
+    name: "이성우",
+    position: "신디",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "22세",
+    photoUrl: "",
+  },
+  // 37기
+  {
+    id: "37-1",
+    generation: "37기",
+    name: "오은서",
+    position: "퍼커션, 보컬",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-2",
+    generation: "37기",
+    name: "이서우",
+    position: "",
+    status: "휴학 / 4학년",
+    role: "선배 부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-3",
+    generation: "37기",
+    name: "최민경",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-4",
+    generation: "37기",
+    name: "이태영",
+    position: "신디",
+    status: "재학",
+    role: "부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-5",
+    generation: "37기",
+    name: "김수빈",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-6",
+    generation: "37기",
+    name: "정유찬",
+    position: "기타",
+    status: "군휴학",
+    role: "선배 부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-7",
+    generation: "37기",
+    name: "이현우",
+    position: "기타",
+    status: "군휴학",
+    role: "선배 부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-8",
+    generation: "37기",
+    name: "김정민",
+    position: "",
+    status: "군휴학",
+    role: "선배 부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-9",
+    generation: "37기",
+    name: "박주환",
+    position: "기타",
+    status: "군휴학",
+    role: "선배 부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  {
+    id: "37-10",
+    generation: "37기",
+    name: "정명원",
+    position: "보컬",
+    status: "군휴학",
+    role: "선배 부원",
+    age: "21세",
+    photoUrl: "",
+  },
+  // 38기
+  {
+    id: "38-1",
+    generation: "38기",
+    name: "이주원",
+    position: "보컬",
+    status: "재학",
+    role: "38기 기장",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-2",
+    generation: "38기",
+    name: "이은결",
+    position: "베이스",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-4",
+    generation: "38기",
+    name: "전예슬",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-5",
+    generation: "38기",
+    name: "오창효",
+    position: "보컬",
+    status: "재학",
+    role: "부회장",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-6",
+    generation: "38기",
+    name: "이재혁",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-7",
+    generation: "38기",
+    name: "이영준",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-8",
+    generation: "38기",
+    name: "채유진",
+    position: "신디",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-9",
+    generation: "38기",
+    name: "박준성",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "21세 (06년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-10",
+    generation: "38기",
+    name: "오세찬",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-11",
+    generation: "38기",
+    name: "노시진",
+    position: "보컬",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-3",
+    generation: "38기",
+    name: "문재성",
+    position: "기타",
+    status: "재학",
+    role: "부원",
+    age: "23세 (04년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-12",
+    generation: "38기",
+    name: "오예림",
+    position: "보컬",
+    status: "재학",
+    role: "부원",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+  {
+    id: "38-13",
+    generation: "38기",
+    name: "김나연",
+    position: "보컬",
+    status: "재학",
+    role: "총무",
+    age: "20세 (07년생)",
+    photoUrl: "",
+  },
+];
+
+const INITIAL_NOTICES: NoticeItem[] = [
+  {
+    id: "n-1",
+    title: "[필독] 2026 겨울 야유회 인원 조사 및 회비 안내",
+    author: "회장 정찬혁",
+    date: "2026.11.28",
+    pinned: true,
+    content:
+      "12월 28~29일(월, 화) 진행되는 새벽소리 겨울 야유회 참석 여부를 단톡방 투표로 꼭 남겨주세요! 미참여 시 2026 새소RULE 2번 조항이 적용됩니다.",
+  },
+  {
+    id: "n-2",
+    title: "동방(4208호) 합주 예약 및 악기 정리 수칙 안내",
+    author: "부회장 오창효",
+    date: "2026.11.22",
+    pinned: true,
+    content:
+      "합주 종료 후 앰프 전원 OFF, 케이블 감아두기, 스탠드 제자리 정리를 반드시 확인해 주세요. 시험기간 1주 전부터는 동방 내 악기 연주가 제한됩니다.",
+  },
+  {
+    id: "n-3",
+    title: "2027학년도 39기 신입 부원 모집 TF 안내",
+    author: "총무 김나연",
+    date: "2026.11.15",
+    content:
+      "내년 3월 신입 부원 모집 포스터 및 오디션 곡 선곡 회의를 12월 정기모임 때 함께 논의할 예정입니다. 좋은 아이디어가 있다면 언제든 제안해 주세요!",
+  },
+];
+
+const INITIAL_OFFICIAL_SCHEDULES: OfficialScheduleItem[] = [
+  {
+    id: "s-1",
+    date: "매주 목요일 18:30",
+    title: "새벽소리 정기모임 & 세션별 합주",
+    place: "IT융합대학 4층 4208호",
+    category: "정기모임",
+    detail: "주간 공지 공유 및 팀별 합주 시간 조율",
+  },
+  {
+    id: "s-2",
+    date: "2026.12.28 (월) ~ 12.29 (화)",
+    title: "2026 새벽소리 겨울 야유회",
+    place: "순천 (세부 숙소 단톡방 공지)",
+    category: "친목 · 야유회",
+    detail: "한 해를 마무리하는 전체 부원 겨울 MT & 바비큐",
+  },
+  {
+    id: "s-3",
+    date: "2027.03.10 (수)",
+    title: "2027 신입 부원(39기) 모집 시작",
+    place: "IT융합대학 로비 & 온라인 지원",
+    category: "신입모집",
+    detail: "홍보 부스 운영 및 신입 지원서 접수 오픈",
   },
 ];
 
@@ -151,8 +683,8 @@ function RevealSection({
 const inputStyle = {
   width: "100%",
   boxSizing: "border-box" as const,
-  padding: "14px 16px",
-  fontSize: "15px",
+  padding: "13px 15px",
+  fontSize: "14px",
   color: "#1B2E68",
   backgroundColor: "#F3F7FF",
   border: "1px solid #C4D2F2",
@@ -166,18 +698,80 @@ const labelStyle = {
   fontSize: "13px",
   fontWeight: 700,
   color: "#23397A",
-  marginBottom: "8px",
+  marginBottom: "7px",
   fontFamily: UNIFIED_FONT,
 };
 
 export default function App() {
   const [page, setPage] = useState<PageView>("home");
+  const [memberTab, setMemberTab] = useState<MemberTab>("roster");
   const [activeSection, setActiveSection] = useState<SectionId>("intro");
   const [scrollProgress, setScrollProgress] = useState(0);
   const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth <= 768 : false
   );
+
+  // 회원 계정 및 로그인 상태
+  const [accounts, setAccounts] = useState<UserAccount[]>(() => {
+    try {
+      const saved = localStorage.getItem("daybreak_accounts");
+      return saved
+        ? JSON.parse(saved)
+        : [
+            {
+              username: "daybreak",
+              password: "1234",
+              name: "새벽소리 부원",
+              generation: "38기",
+            },
+          ];
+    } catch {
+      return [];
+    }
+  });
+
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => {
+    try {
+      const saved = localStorage.getItem("daybreak_current_user");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [signupForm, setSignupForm] = useState({
+    name: "",
+    generation: "38기",
+    username: "",
+    password: "",
+  });
+
+  // 회원 공간 데이터 (명단 / 공지 / 일정)
+  const [roster, setRoster] = useState<MemberRecord[]>(INITIAL_ROSTER);
+  const [selectedGen, setSelectedGen] = useState<string>("전체");
+  const [rosterSearch, setRosterSearch] = useState<string>("");
+  const [editingMemberId, setEditingMemberId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<{
+    role: string;
+    age: string;
+    photoUrl: string;
+  }>({ role: "", age: "", photoUrl: "" });
+
+  const [notices, setNotices] = useState<NoticeItem[]>(INITIAL_NOTICES);
+  const [newNotice, setNewNotice] = useState({ title: "", content: "" });
+
+  const [officialSchedules, setOfficialSchedules] = useState<
+    OfficialScheduleItem[]
+  >(INITIAL_OFFICIAL_SCHEDULES);
+  const [newSched, setNewSched] = useState({
+    date: "",
+    title: "",
+    place: "",
+    category: "정기모임",
+    detail: "",
+  });
 
   useEffect(() => {
     const handleResize = () => {
@@ -259,9 +853,27 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const openLogin = () => {
+  const openLogin = (mode: "login" | "signup" = "login") => {
     setLoginMessage("");
+    setAuthMode(mode);
     setPage("login");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const openMemberArea = (tab: MemberTab = "roster") => {
+    if (!currentUser) {
+      openLogin("login");
+      return;
+    }
+    setMemberTab(tab);
+    setPage("member");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleLogout = () => {
+    setCurrentUser(null);
+    localStorage.removeItem("daybreak_current_user");
+    setPage("home");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -283,14 +895,162 @@ export default function App() {
 
   const handleLoginSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!loginForm.username.trim() || !loginForm.password.trim()) {
+    const id = loginForm.username.trim();
+    const pw = loginForm.password.trim();
+    if (!id || !pw) {
       setLoginMessage("아이디와 비밀번호를 모두 입력해 주세요.");
       return;
     }
-    setLoginMessage(
-      `${loginForm.username}님, 로그인 요청이 접수되었습니다. (백엔드 API 연동 예정)`
+
+    const found = accounts.find(
+      (acc) => acc.username === id && acc.password === pw
     );
+
+    if (!found) {
+      setLoginMessage(
+        "아이디 또는 비밀번호가 일치하지 않습니다. 처음 오셨다면 회원가입을 먼저 진행해 주세요!"
+      );
+      return;
+    }
+
+    setCurrentUser(found);
+    localStorage.setItem("daybreak_current_user", JSON.stringify(found));
+    setLoginForm({ username: "", password: "" });
+    setLoginMessage("");
+    setMemberTab("roster");
+    setPage("member");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
+  const handleSignupSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const name = signupForm.name.trim();
+    const username = signupForm.username.trim();
+    const password = signupForm.password.trim();
+
+    if (!name || !username || !password) {
+      setLoginMessage("이름, 아이디, 비밀번호를 모두 입력해 주세요.");
+      return;
+    }
+
+    if (accounts.some((acc) => acc.username === username)) {
+      setLoginMessage("이미 사용 중인 아이디입니다. 다른 아이디를 입력해 주세요.");
+      return;
+    }
+
+    const newUser: UserAccount = {
+      name,
+      generation: signupForm.generation,
+      username,
+      password,
+    };
+
+    const updatedAccounts = [...accounts, newUser];
+    setAccounts(updatedAccounts);
+    localStorage.setItem("daybreak_accounts", JSON.stringify(updatedAccounts));
+
+    setCurrentUser(newUser);
+    localStorage.setItem("daybreak_current_user", JSON.stringify(newUser));
+    setSignupForm({ name: "", generation: "38기", username: "", password: "" });
+    setLoginMessage("");
+    setMemberTab("roster");
+    setPage("member");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const handleAddNotice = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newNotice.title.trim() || !newNotice.content.trim()) return;
+    const today = new Date();
+    const formattedDate = `${today.getFullYear()}.${String(
+      today.getMonth() + 1
+    ).padStart(2, "0")}.${String(today.getDate()).padStart(2, "0")}`;
+
+    setNotices([
+      {
+        id: `n-${Date.now()}`,
+        title: newNotice.title.trim(),
+        author: currentUser
+          ? `${currentUser.generation} ${currentUser.name}`
+          : "임원진",
+        date: formattedDate,
+        content: newNotice.content.trim(),
+      },
+      ...notices,
+    ]);
+    setNewNotice({ title: "", content: "" });
+  };
+
+  const handleAddSchedule = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newSched.date.trim() || !newSched.title.trim()) return;
+    setOfficialSchedules([
+      ...officialSchedules,
+      {
+        id: `s-${Date.now()}`,
+        date: newSched.date.trim(),
+        title: newSched.title.trim(),
+        place: newSched.place.trim() || "IT융합대학 4208호",
+        category: newSched.category,
+        detail: newSched.detail.trim() || "세부 내용 추후 공지",
+      },
+    ]);
+    setNewSched({
+      date: "",
+      title: "",
+      place: "",
+      category: "정기모임",
+      detail: "",
+    });
+  };
+
+  const startEditMember = (member: MemberRecord) => {
+    setEditingMemberId(member.id);
+    setEditDraft({
+      role: member.role,
+      age: member.age,
+      photoUrl: member.photoUrl,
+    });
+  };
+
+  const saveEditMember = (id: string) => {
+    setRoster((prev) =>
+      prev.map((m) =>
+        m.id === id
+          ? {
+              ...m,
+              role: editDraft.role.trim() || m.role,
+              age: editDraft.age.trim() || m.age,
+              photoUrl: editDraft.photoUrl.trim(),
+            }
+          : m
+      )
+    );
+    setEditingMemberId(null);
+  };
+
+  const generations = ["전체", "32기", "33기", "35기", "36기", "37기", "38기"];
+
+  const filteredRoster = roster.filter((member) => {
+    const matchGen =
+      selectedGen === "전체" || member.generation === selectedGen;
+    const keyword = rosterSearch.trim().toLowerCase();
+    const matchSearch =
+      !keyword ||
+      member.name.toLowerCase().includes(keyword) ||
+      member.position.toLowerCase().includes(keyword) ||
+      member.role.toLowerCase().includes(keyword) ||
+      member.status.toLowerCase().includes(keyword);
+    return matchGen && matchSearch;
+  });
+
+  const groupedRoster = generations
+    .filter((g) => g !== "전체")
+    .map((gen) => ({
+      generation: gen,
+      members: filteredRoster.filter((m) => m.generation === gen),
+    }))
+    .filter((group) => group.members.length > 0);
 
   return (
     <div
@@ -571,48 +1331,95 @@ export default function App() {
             <YoutubeIcon size={15} />
           </a>
 
-          <button
-            type="button"
-            onClick={openLogin}
-            className="magic-btn"
-            style={{
-              padding: isMobile ? "6px 9px" : "7px 11px",
-              fontSize: isMobile ? "11px" : "12px",
-              fontWeight: page === "login" ? 700 : 600,
-              color: page === "login" ? "#1B2E68" : "#2D448A",
-              background: page === "login" ? "#D4E0FA" : "transparent",
-              border: "none",
-              borderRadius: "999px",
-              cursor: "pointer",
-              lineHeight: 1.2,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {isMobile ? "로그인" : "회원 로그인"}
-          </button>
+          {currentUser ? (
+            <>
+              <button
+                type="button"
+                onClick={() => openMemberArea("roster")}
+                className="magic-btn"
+                style={{
+                  padding: isMobile ? "6px 10px" : "7px 13px",
+                  fontSize: isMobile ? "11px" : "12px",
+                  fontWeight: 700,
+                  background:
+                    page === "member"
+                      ? "linear-gradient(135deg, #162B6E 0%, #3B287E 100%)"
+                      : "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                  color: "#FFFFFF",
+                  border: "none",
+                  borderRadius: "999px",
+                  cursor: "pointer",
+                  lineHeight: 1.2,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {isMobile ? "회원 공간" : `회원 공간 (${currentUser.name})`}
+              </button>
 
-          <button
-            type="button"
-            onClick={openApply}
-            className="magic-btn"
-            style={{
-              padding: isMobile ? "6px 11px" : "7px 14px",
-              fontSize: isMobile ? "11px" : "12px",
-              fontWeight: 600,
-              background:
-                page === "apply"
-                  ? "linear-gradient(135deg, #162B6E 0%, #3B287E 100%)"
-                  : "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
-              color: "#FFFFFF",
-              border: "none",
-              borderRadius: "999px",
-              cursor: "pointer",
-              lineHeight: 1.2,
-              whiteSpace: "nowrap",
-            }}
-          >
-            신입 지원
-          </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                style={{
+                  padding: isMobile ? "6px 8px" : "7px 10px",
+                  fontSize: isMobile ? "11px" : "12px",
+                  fontWeight: 600,
+                  color: "#4B619E",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  lineHeight: 1.2,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                로그아웃
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => openLogin("login")}
+                className="magic-btn"
+                style={{
+                  padding: isMobile ? "6px 9px" : "7px 11px",
+                  fontSize: isMobile ? "11px" : "12px",
+                  fontWeight: page === "login" ? 700 : 600,
+                  color: page === "login" ? "#1B2E68" : "#2D448A",
+                  background: page === "login" ? "#D4E0FA" : "transparent",
+                  border: "none",
+                  borderRadius: "999px",
+                  cursor: "pointer",
+                  lineHeight: 1.2,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {isMobile ? "로그인" : "회원 로그인"}
+              </button>
+
+              <button
+                type="button"
+                onClick={openApply}
+                className="magic-btn"
+                style={{
+                  padding: isMobile ? "6px 11px" : "7px 14px",
+                  fontSize: isMobile ? "11px" : "12px",
+                  fontWeight: 600,
+                  background:
+                    page === "apply"
+                      ? "linear-gradient(135deg, #162B6E 0%, #3B287E 100%)"
+                      : "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                  color: "#FFFFFF",
+                  border: "none",
+                  borderRadius: "999px",
+                  cursor: "pointer",
+                  lineHeight: 1.2,
+                  whiteSpace: "nowrap",
+                }}
+              >
+                신입 지원
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -643,7 +1450,6 @@ export default function App() {
             ← 홈으로 돌아가기
           </button>
 
-          {/* 히어로 배너 카드 */}
           <div
             style={{
               background:
@@ -685,7 +1491,6 @@ export default function App() {
               1980년대 초의 울림에서 시작해, 오늘날의 무대를 채우는 IT융합대학 대표 밴드 동아리 &apos;새벽소리&apos;
             </h1>
 
-            {/* 핵심 요약 배지 4개 */}
             <div
               style={{
                 display: "grid",
@@ -734,7 +1539,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* 본문 3개 스토리 섹션 */}
           <div
             style={{
               display: "flex",
@@ -742,7 +1546,6 @@ export default function App() {
               gap: "18px",
             }}
           >
-            {/* 1. 우리의 역사와 발자취 */}
             <div
               className="magic-card"
               style={{
@@ -815,7 +1618,6 @@ export default function App() {
                 공과대학 컴퓨터공학과 동아리로 출발한 새벽소리는 2010년대 초반 이후 컴퓨터공학, 인공지능공학, 정보통신공학, 정보보안학, 전자공학 등 IT융합대학의 다양한 전공 학우들이 함께 어우러져 음악으로 소통하는 공간으로 확장되었습니다.
               </p>
 
-              {/* 함께하는 전공 태그 */}
               <div
                 style={{
                   display: "flex",
@@ -847,7 +1649,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* 2. 이름에 담긴 이야기 */}
             <div
               className="magic-card"
               style={{
@@ -909,7 +1710,6 @@ export default function App() {
               </p>
             </div>
 
-            {/* 3. 우리의 무대와 음악 */}
             <div
               className="magic-card"
               style={{
@@ -982,7 +1782,6 @@ export default function App() {
                 보컬, 기타(일렉·통기타), 베이스, 피아노(건반), 퍼커션까지 다채로운 세션이 어우러져 어쿠스틱의 따뜻한 감성부터 폭발적인 밴드 사운드까지 폭넓은 음악을 만들어갑니다. 전공의 경계를 넘어 음악이라는 하나의 언어로 합을 맞추는 곳, 새벽소리에서 여러분의 대학 생활에 잊지 못할 한 추억을 만들어 보세요!
               </p>
 
-              {/* 세션 배지 */}
               <div
                 style={{
                   display: "flex",
@@ -1015,7 +1814,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* 하단 신입 지원 연결 배너 */}
           <div
             style={{
               marginTop: "26px",
@@ -1507,13 +2305,13 @@ export default function App() {
         </div>
       )}
 
-      {/* ===================== 2. 회원 로그인 화면 ===================== */}
+      {/* ===================== 2. 회원 로그인 & 회원가입 화면 ===================== */}
       {page === "login" && (
         <div
           style={{
             maxWidth: "460px",
             margin: "0 auto",
-            padding: isMobile ? "36px 20px 90px" : "72px 24px 120px",
+            padding: isMobile ? "36px 20px 90px" : "68px 24px 120px",
             animation: "heroRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both",
           }}
         >
@@ -1538,110 +2336,313 @@ export default function App() {
             style={{
               backgroundColor: "rgba(255, 255, 255, 0.94)",
               borderRadius: isMobile ? "22px" : "28px",
-              padding: isMobile ? "28px 22px" : "40px 36px",
+              padding: isMobile ? "28px 22px" : "38px 36px",
               border: "1px solid #C4D2F2",
               boxShadow: "0 12px 32px rgba(27, 46, 102, 0.1)",
             }}
           >
+            {/* 로그인 / 회원가입 탭 전환 */}
             <div
               style={{
-                fontSize: "12px",
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                color: "#2C4696",
-                marginBottom: "8px",
+                display: "grid",
+                gridTemplateColumns: "1fr 1fr",
+                gap: "6px",
+                backgroundColor: "#E3ECFC",
+                padding: "5px",
+                borderRadius: "999px",
+                marginBottom: "24px",
               }}
             >
-              MEMBER LOGIN
-            </div>
-            <h1
-              style={{
-                fontSize: isMobile ? "24px" : "28px",
-                fontWeight: 800,
-                color: "#1B2E68",
-                margin: "0 0 8px",
-              }}
-            >
-              새벽소리 회원 로그인
-            </h1>
-            <p
-              style={{
-                fontSize: "14px",
-                color: "#3F5494",
-                margin: "0 0 24px",
-                lineHeight: 1.5,
-              }}
-            >
-              공지사항, 회비, 일정 관리는 부원 로그인 후 이용할 수 있습니다.
-            </p>
-
-            <form onSubmit={handleLoginSubmit}>
-              <div style={{ marginBottom: "16px" }}>
-                <label style={labelStyle}>아이디</label>
-                <input
-                  type="text"
-                  placeholder="아이디를 입력하세요"
-                  value={loginForm.username}
-                  onChange={(e) =>
-                    setLoginForm({ ...loginForm, username: e.target.value })
-                  }
-                  style={inputStyle}
-                />
-              </div>
-
-              <div style={{ marginBottom: "22px" }}>
-                <label style={labelStyle}>비밀번호</label>
-                <input
-                  type="password"
-                  placeholder="비밀번호를 입력하세요"
-                  value={loginForm.password}
-                  onChange={(e) =>
-                    setLoginForm({ ...loginForm, password: e.target.value })
-                  }
-                  style={inputStyle}
-                />
-              </div>
-
-              {loginMessage && (
-                <div
-                  style={{
-                    padding: "12px 14px",
-                    borderRadius: "12px",
-                    backgroundColor: "#DCE7FC",
-                    color: "#22387A",
-                    fontSize: "13px",
-                    fontWeight: 600,
-                    marginBottom: "18px",
-                  }}
-                >
-                  {loginMessage}
-                </div>
-              )}
-
               <button
-                type="submit"
-                className="magic-btn"
+                type="button"
+                onClick={() => {
+                  setAuthMode("login");
+                  setLoginMessage("");
+                }}
                 style={{
-                  width: "100%",
-                  padding: "14px",
-                  fontSize: "15px",
+                  padding: "9px 12px",
+                  fontSize: "13px",
                   fontWeight: 700,
-                  background:
-                    "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
-                  color: "#FFFFFF",
-                  border: "none",
                   borderRadius: "999px",
+                  border: "none",
                   cursor: "pointer",
+                  backgroundColor:
+                    authMode === "login" ? "#1E3A8A" : "transparent",
+                  color: authMode === "login" ? "#FFFFFF" : "#2C4696",
+                  transition: "all 0.2s ease",
                 }}
               >
-                로그인
+                회원 로그인
               </button>
-            </form>
+              <button
+                type="button"
+                onClick={() => {
+                  setAuthMode("signup");
+                  setLoginMessage("");
+                }}
+                style={{
+                  padding: "9px 12px",
+                  fontSize: "13px",
+                  fontWeight: 700,
+                  borderRadius: "999px",
+                  border: "none",
+                  cursor: "pointer",
+                  backgroundColor:
+                    authMode === "signup" ? "#1E3A8A" : "transparent",
+                  color: authMode === "signup" ? "#FFFFFF" : "#2C4696",
+                  transition: "all 0.2s ease",
+                }}
+              >
+                부원 회원가입
+              </button>
+            </div>
+
+            {authMode === "login" ? (
+              <>
+                <h1
+                  style={{
+                    fontSize: isMobile ? "23px" : "26px",
+                    fontWeight: 800,
+                    color: "#1B2E68",
+                    margin: "0 0 8px",
+                  }}
+                >
+                  새벽소리 회원 로그인
+                </h1>
+                <p
+                  style={{
+                    fontSize: "13.5px",
+                    color: "#3F5494",
+                    margin: "0 0 22px",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  공식일정, 공지사항, 2026 동아리원 명단은 로그인 후 열람할 수 있습니다.
+                </p>
+
+                <form onSubmit={handleLoginSubmit}>
+                  <div style={{ marginBottom: "16px" }}>
+                    <label style={labelStyle}>아이디</label>
+                    <input
+                      type="text"
+                      placeholder="아이디를 입력하세요"
+                      value={loginForm.username}
+                      onChange={(e) =>
+                        setLoginForm({ ...loginForm, username: e.target.value })
+                      }
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: "20px" }}>
+                    <label style={labelStyle}>비밀번호</label>
+                    <input
+                      type="password"
+                      placeholder="비밀번호를 입력하세요"
+                      value={loginForm.password}
+                      onChange={(e) =>
+                        setLoginForm({ ...loginForm, password: e.target.value })
+                      }
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  {loginMessage && (
+                    <div
+                      style={{
+                        padding: "12px 14px",
+                        borderRadius: "12px",
+                        backgroundColor: "#FDECEC",
+                        color: "#C92A2A",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        marginBottom: "18px",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {loginMessage}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="magic-btn"
+                    style={{
+                      width: "100%",
+                      padding: "14px",
+                      fontSize: "15px",
+                      fontWeight: 700,
+                      background:
+                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      color: "#FFFFFF",
+                      border: "none",
+                      borderRadius: "999px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    로그인하고 회원 공간 입장 →
+                  </button>
+                </form>
+
+                <div
+                  style={{
+                    marginTop: "16px",
+                    padding: "11px 14px",
+                    borderRadius: "12px",
+                    backgroundColor: "#EEF4FF",
+                    fontSize: "12px",
+                    color: "#3F5494",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  체험용 계정: 아이디 <strong>daybreak</strong> / 비밀번호{" "}
+                  <strong>1234</strong> (또는 위 &apos;부원 회원가입&apos;에서 직접 가입 가능)
+                </div>
+              </>
+            ) : (
+              <>
+                <h1
+                  style={{
+                    fontSize: isMobile ? "23px" : "26px",
+                    fontWeight: 800,
+                    color: "#1B2E68",
+                    margin: "0 0 8px",
+                  }}
+                >
+                  새벽소리 부원 회원가입
+                </h1>
+                <p
+                  style={{
+                    fontSize: "13.5px",
+                    color: "#3F5494",
+                    margin: "0 0 22px",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  가입 즉시 회원 전용 페이지(일정 · 공지 · 명단)로 이동합니다.
+                </p>
+
+                <form onSubmit={handleSignupSubmit}>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1.4fr 1fr",
+                      gap: "12px",
+                      marginBottom: "14px",
+                    }}
+                  >
+                    <div>
+                      <label style={labelStyle}>이름</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="예: 오창효"
+                        value={signupForm.name}
+                        onChange={(e) =>
+                          setSignupForm({ ...signupForm, name: e.target.value })
+                        }
+                        style={inputStyle}
+                      />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>기수</label>
+                      <select
+                        value={signupForm.generation}
+                        onChange={(e) =>
+                          setSignupForm({
+                            ...signupForm,
+                            generation: e.target.value,
+                          })
+                        }
+                        style={inputStyle}
+                      >
+                        {["32기", "33기", "34기", "35기", "36기", "37기", "38기"].map(
+                          (g) => (
+                            <option key={g} value={g}>
+                              {g}
+                            </option>
+                          )
+                        )}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ marginBottom: "14px" }}>
+                    <label style={labelStyle}>아이디</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="사용할 아이디 입력"
+                      value={signupForm.username}
+                      onChange={(e) =>
+                        setSignupForm({
+                          ...signupForm,
+                          username: e.target.value,
+                        })
+                      }
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  <div style={{ marginBottom: "20px" }}>
+                    <label style={labelStyle}>비밀번호</label>
+                    <input
+                      type="password"
+                      required
+                      placeholder="사용할 비밀번호 입력"
+                      value={signupForm.password}
+                      onChange={(e) =>
+                        setSignupForm({
+                          ...signupForm,
+                          password: e.target.value,
+                        })
+                      }
+                      style={inputStyle}
+                    />
+                  </div>
+
+                  {loginMessage && (
+                    <div
+                      style={{
+                        padding: "12px 14px",
+                        borderRadius: "12px",
+                        backgroundColor: "#FDECEC",
+                        color: "#C92A2A",
+                        fontSize: "13px",
+                        fontWeight: 600,
+                        marginBottom: "18px",
+                      }}
+                    >
+                      {loginMessage}
+                    </div>
+                  )}
+
+                  <button
+                    type="submit"
+                    className="magic-btn"
+                    style={{
+                      width: "100%",
+                      padding: "14px",
+                      fontSize: "15px",
+                      fontWeight: 700,
+                      background:
+                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      color: "#FFFFFF",
+                      border: "none",
+                      borderRadius: "999px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    회원가입 완료하고 입장하기 →
+                  </button>
+                </form>
+              </>
+            )}
 
             <div
               style={{
                 marginTop: "22px",
-                paddingTop: "18px",
+                paddingTop: "16px",
                 borderTop: "1px solid #DCE5F8",
                 display: "flex",
                 justifyContent: "space-between",
@@ -1650,7 +2651,7 @@ export default function App() {
                 color: "#4F65A3",
               }}
             >
-              <span>아직 회원이 아니신가요?</span>
+              <span>새벽소리 신입 모집 지원은?</span>
               <button
                 type="button"
                 onClick={openApply}
@@ -1670,10 +2671,969 @@ export default function App() {
         </div>
       )}
 
-      {/* ===================== 3. 메인 홈 화면 ===================== */}
+      {/* ===================== 3. 회원 전용 페이지 (로그인 후 접근) ===================== */}
+      {page === "member" && currentUser && (
+        <div
+          style={{
+            maxWidth: "1040px",
+            margin: "0 auto",
+            padding: isMobile ? "28px 18px 80px" : "48px 36px 110px",
+            animation: "heroRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
+          }}
+        >
+          {/* 상단 회원 환영 배너 */}
+          <div
+            style={{
+              background:
+                "linear-gradient(135deg, #162B6E 0%, #273B8C 52%, #4F389E 100%)",
+              color: "#FFFFFF",
+              borderRadius: isMobile ? "22px" : "28px",
+              padding: isMobile ? "24px 20px" : "34px 40px",
+              marginBottom: "22px",
+              display: "flex",
+              flexDirection: isMobile ? "column" : "row",
+              justifyContent: "space-between",
+              alignItems: isMobile ? "flex-start" : "center",
+              gap: "16px",
+              boxShadow: "0 16px 36px rgba(22, 43, 110, 0.22)",
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: "inline-block",
+                  padding: "5px 12px",
+                  borderRadius: "999px",
+                  backgroundColor: "rgba(255, 255, 255, 0.16)",
+                  fontSize: "11px",
+                  fontWeight: 800,
+                  letterSpacing: "0.06em",
+                  color: "#DCE7FC",
+                  marginBottom: "10px",
+                }}
+              >
+                DAYBREAK SOUND MEMBER LOUNGE
+              </div>
+              <h1
+                style={{
+                  fontSize: isMobile ? "22px" : "30px",
+                  fontWeight: 800,
+                  margin: "0 0 6px",
+                  color: "#FFFFFF",
+                }}
+              >
+                반갑습니다, {currentUser.generation} {currentUser.name}님!
+              </h1>
+              <p
+                style={{
+                  fontSize: "13.5px",
+                  color: "#DCE7FC",
+                  margin: 0,
+                }}
+              >
+                새벽소리 부원 전용 공식일정, 공지사항, 2026 동아리원 명단을 확인할 수 있습니다.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              <button
+                type="button"
+                onClick={goHome}
+                style={{
+                  padding: "10px 16px",
+                  fontSize: "12.5px",
+                  fontWeight: 700,
+                  backgroundColor: "rgba(255, 255, 255, 0.16)",
+                  color: "#FFFFFF",
+                  border: "1px solid rgba(255, 255, 255, 0.25)",
+                  borderRadius: "999px",
+                  cursor: "pointer",
+                }}
+              >
+                메인 홈으로
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                style={{
+                  padding: "10px 16px",
+                  fontSize: "12.5px",
+                  fontWeight: 700,
+                  backgroundColor: "#FFFFFF",
+                  color: "#1B2E68",
+                  border: "none",
+                  borderRadius: "999px",
+                  cursor: "pointer",
+                }}
+              >
+                로그아웃
+              </button>
+            </div>
+          </div>
+
+          {/* 3개 하위 페이지 전환 탭 바 */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, 1fr)",
+              gap: "8px",
+              backgroundColor: "rgba(255, 255, 255, 0.9)",
+              padding: "7px",
+              borderRadius: "18px",
+              border: "1px solid #C4D2F2",
+              marginBottom: "24px",
+            }}
+          >
+            {[
+              { id: "roster" as MemberTab, label: "동아리원 명단 (2026)" },
+              { id: "schedule" as MemberTab, label: "공식일정" },
+              { id: "notice" as MemberTab, label: "공지사항" },
+            ].map((tab) => {
+              const active = memberTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setMemberTab(tab.id)}
+                  style={{
+                    padding: isMobile ? "11px 8px" : "13px 16px",
+                    fontSize: isMobile ? "12.5px" : "14.5px",
+                    fontWeight: 800,
+                    borderRadius: "13px",
+                    border: "none",
+                    cursor: "pointer",
+                    background: active
+                      ? "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)"
+                      : "transparent",
+                    color: active ? "#FFFFFF" : "#2C4696",
+                    transition: "all 0.2s ease",
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* ---------- 탭 1: 동아리원 명단 (2026) ---------- */}
+          {memberTab === "roster" && (
+            <div>
+              {/* 기수 필터 및 검색창 */}
+              <div
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.94)",
+                  borderRadius: "20px",
+                  padding: isMobile ? "18px 16px" : "22px 26px",
+                  border: "1px solid #C4D2F2",
+                  marginBottom: "22px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "14px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: isMobile ? "column" : "row",
+                    justifyContent: "space-between",
+                    alignItems: isMobile ? "flex-start" : "center",
+                    gap: "10px",
+                  }}
+                >
+                  <div>
+                    <h2
+                      style={{
+                        fontSize: isMobile ? "19px" : "22px",
+                        fontWeight: 800,
+                        color: "#1B2E68",
+                        margin: 0,
+                      }}
+                    >
+                      새벽소리 회원 명단 (2026)
+                    </h2>
+                    <p
+                      style={{
+                        fontSize: "12.5px",
+                        color: "#4B619E",
+                        margin: "4px 0 0",
+                      }}
+                    >
+                      총 {roster.length}명 · 기수별 필터 및 프로필(역할·나이·사진) 수정 가능
+                    </p>
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="이름, 포지션, 역할, 상태 검색..."
+                    value={rosterSearch}
+                    onChange={(e) => setRosterSearch(e.target.value)}
+                    style={{
+                      ...inputStyle,
+                      width: isMobile ? "100%" : "260px",
+                      padding: "10px 14px",
+                      fontSize: "13px",
+                    }}
+                  />
+                </div>
+
+                {/* 기수 필터 칩 */}
+                <div
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    gap: "7px",
+                  }}
+                >
+                  {generations.map((gen) => {
+                    const isSelected = selectedGen === gen;
+                    return (
+                      <button
+                        key={gen}
+                        type="button"
+                        onClick={() => setSelectedGen(gen)}
+                        style={{
+                          padding: "6px 13px",
+                          fontSize: "12.5px",
+                          fontWeight: 700,
+                          borderRadius: "999px",
+                          border: isSelected ? "none" : "1px solid #BDD0F5",
+                          backgroundColor: isSelected ? "#1E3A8A" : "#F3F7FF",
+                          color: isSelected ? "#FFFFFF" : "#22387A",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {gen}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 기수별 회원 카드 섹션 */}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "24px",
+                }}
+              >
+                {groupedRoster.map((group) => (
+                  <div
+                    key={group.generation}
+                    style={{
+                      backgroundColor: "rgba(255, 255, 255, 0.94)",
+                      borderRadius: "22px",
+                      padding: isMobile ? "20px 16px" : "26px 28px",
+                      border: "1px solid #C4D2F2",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "10px",
+                        marginBottom: "16px",
+                        paddingBottom: "12px",
+                        borderBottom: "1px solid #DCE5F8",
+                      }}
+                    >
+                      <span
+                        style={{
+                          padding: "5px 13px",
+                          borderRadius: "999px",
+                          background:
+                            "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                          color: "#FFFFFF",
+                          fontSize: "13px",
+                          fontWeight: 800,
+                        }}
+                      >
+                        {group.generation}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          color: "#4B619E",
+                        }}
+                      >
+                        {group.members.length}명
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: isMobile
+                          ? "1fr"
+                          : "repeat(3, 1fr)",
+                        gap: "12px",
+                      }}
+                    >
+                      {group.members.map((member) => {
+                        const isEditing = editingMemberId === member.id;
+                        const isMilitary = member.status === "군휴학";
+                        const isLeaveOrSenior =
+                          member.status === "휴학 / 4학년";
+
+                        return (
+                          <div
+                            key={member.id}
+                            className="magic-card"
+                            style={{
+                              backgroundColor: "#F6F9FF",
+                              borderRadius: "16px",
+                              padding: "16px",
+                              border: "1px solid #D3E0FA",
+                              display: "flex",
+                              flexDirection: "column",
+                              justifyContent: "space-between",
+                              gap: "10px",
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: "flex",
+                                alignItems: "center",
+                                gap: "12px",
+                              }}
+                            >
+                              {/* 프로필 사진 또는 이니셜 아바타 */}
+                              {member.photoUrl ? (
+                                <img
+                                  src={member.photoUrl}
+                                  alt={member.name}
+                                  style={{
+                                    width: "46px",
+                                    height: "46px",
+                                    borderRadius: "999px",
+                                    objectFit: "cover",
+                                    border: "2px solid #BDD0F5",
+                                    flexShrink: 0,
+                                  }}
+                                />
+                              ) : (
+                                <div
+                                  style={{
+                                    width: "46px",
+                                    height: "46px",
+                                    borderRadius: "999px",
+                                    background:
+                                      "linear-gradient(135deg, #27449C 0%, #5B43B8 100%)",
+                                    color: "#FFFFFF",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontSize: "16px",
+                                    fontWeight: 800,
+                                    flexShrink: 0,
+                                  }}
+                                >
+                                  {member.name.slice(0, 1)}
+                                </div>
+                              )}
+
+                              <div style={{ flex: 1, minWidth: 0 }}>
+                                {/* 이름 + 옆에 작은 글씨 포지션 */}
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "baseline",
+                                    flexWrap: "wrap",
+                                    gap: "5px",
+                                  }}
+                                >
+                                  <span
+                                    style={{
+                                      fontSize: "16px",
+                                      fontWeight: 800,
+                                      color: "#1B2E68",
+                                    }}
+                                  >
+                                    {member.name}
+                                  </span>
+
+                                  {member.position && (
+                                    <span
+                                      style={{
+                                        fontSize: "11px",
+                                        fontWeight: 700,
+                                        color: "#3B549E",
+                                        backgroundColor: "#E1EBFC",
+                                        padding: "2px 7px",
+                                        borderRadius: "999px",
+                                      }}
+                                    >
+                                      {member.position}
+                                    </span>
+                                  )}
+                                </div>
+
+                                {/* 기수 · 역할 · 나이 */}
+                                <div
+                                  style={{
+                                    fontSize: "12px",
+                                    color: "#4B619E",
+                                    marginTop: "4px",
+                                  }}
+                                >
+                                  {member.generation} · {member.role} ·{" "}
+                                  {member.age}
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* 상태 배지 및 수정 버튼 */}
+                            <div
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                paddingTop: "8px",
+                                borderTop: "1px dashed #D4E0FA",
+                              }}
+                            >
+                              <span
+                                style={{
+                                  fontSize: "11px",
+                                  fontWeight: 800,
+                                  padding: "3px 9px",
+                                  borderRadius: "999px",
+                                  backgroundColor: isMilitary
+                                    ? "#E8F5E9"
+                                    : isLeaveOrSenior
+                                    ? "#FFF4E5"
+                                    : "#DCE7FC",
+                                  color: isMilitary
+                                    ? "#2E7D32"
+                                    : isLeaveOrSenior
+                                    ? "#B25E09"
+                                    : "#1E3A8A",
+                                }}
+                              >
+                                {member.status}
+                              </span>
+
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  isEditing
+                                    ? setEditingMemberId(null)
+                                    : startEditMember(member)
+                                }
+                                style={{
+                                  background: "transparent",
+                                  border: "none",
+                                  fontSize: "11.5px",
+                                  fontWeight: 700,
+                                  color: "#5E73AD",
+                                  cursor: "pointer",
+                                  padding: 0,
+                                }}
+                              >
+                                {isEditing ? "취소" : "프로필 수정"}
+                              </button>
+                            </div>
+
+                            {/* 인라인 프로필 수정 폼 */}
+                            {isEditing && (
+                              <div
+                                style={{
+                                  marginTop: "6px",
+                                  paddingTop: "10px",
+                                  borderTop: "1px solid #C4D2F2",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  gap: "8px",
+                                }}
+                              >
+                                <input
+                                  type="text"
+                                  placeholder="역할 (예: 회장, 기장, 부원)"
+                                  value={editDraft.role}
+                                  onChange={(e) =>
+                                    setEditDraft({
+                                      ...editDraft,
+                                      role: e.target.value,
+                                    })
+                                  }
+                                  style={{
+                                    ...inputStyle,
+                                    padding: "8px 10px",
+                                    fontSize: "12px",
+                                  }}
+                                />
+                                <input
+                                  type="text"
+                                  placeholder="나이 (예: 20세 (07년생))"
+                                  value={editDraft.age}
+                                  onChange={(e) =>
+                                    setEditDraft({
+                                      ...editDraft,
+                                      age: e.target.value,
+                                    })
+                                  }
+                                  style={{
+                                    ...inputStyle,
+                                    padding: "8px 10px",
+                                    fontSize: "12px",
+                                  }}
+                                />
+                                <input
+                                  type="url"
+                                  placeholder="사진 이미지 URL (선택)"
+                                  value={editDraft.photoUrl}
+                                  onChange={(e) =>
+                                    setEditDraft({
+                                      ...editDraft,
+                                      photoUrl: e.target.value,
+                                    })
+                                  }
+                                  style={{
+                                    ...inputStyle,
+                                    padding: "8px 10px",
+                                    fontSize: "12px",
+                                  }}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => saveEditMember(member.id)}
+                                  style={{
+                                    padding: "8px",
+                                    fontSize: "12px",
+                                    fontWeight: 700,
+                                    backgroundColor: "#1E3A8A",
+                                    color: "#FFFFFF",
+                                    border: "none",
+                                    borderRadius: "10px",
+                                    cursor: "pointer",
+                                  }}
+                                >
+                                  저장하기
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ---------- 탭 2: 공식일정 ---------- */}
+          {memberTab === "schedule" && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "20px",
+              }}
+            >
+              <div
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.94)",
+                  borderRadius: "22px",
+                  padding: isMobile ? "22px 18px" : "30px 32px",
+                  border: "1px solid #C4D2F2",
+                }}
+              >
+                <h2
+                  style={{
+                    fontSize: isMobile ? "20px" : "24px",
+                    fontWeight: 800,
+                    color: "#1B2E68",
+                    margin: "0 0 18px",
+                  }}
+                >
+                  새벽소리 공식일정
+                </h2>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
+                  {officialSchedules.map((sched) => (
+                    <div
+                      key={sched.id}
+                      className="magic-card"
+                      style={{
+                        backgroundColor: "#F5F8FF",
+                        borderRadius: "16px",
+                        padding: "18px 20px",
+                        border: "1px solid #D3E0FA",
+                        display: "flex",
+                        flexDirection: isMobile ? "column" : "row",
+                        justifyContent: "space-between",
+                        alignItems: isMobile ? "flex-start" : "center",
+                        gap: "12px",
+                      }}
+                    >
+                      <div>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            gap: "8px",
+                            alignItems: "center",
+                            marginBottom: "6px",
+                          }}
+                        >
+                          <span
+                            style={{
+                              padding: "4px 10px",
+                              borderRadius: "999px",
+                              backgroundColor: "#1E3A8A",
+                              color: "#FFFFFF",
+                              fontSize: "11.5px",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {sched.date}
+                          </span>
+                          <span
+                            style={{
+                              padding: "4px 9px",
+                              borderRadius: "999px",
+                              backgroundColor: "#DCE7FC",
+                              color: "#22387A",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                            }}
+                          >
+                            {sched.category}
+                          </span>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "17px",
+                            fontWeight: 800,
+                            color: "#1B2E68",
+                            marginBottom: "4px",
+                          }}
+                        >
+                          {sched.title}
+                        </div>
+                        <div
+                          style={{
+                            fontSize: "13px",
+                            color: "#3F5494",
+                          }}
+                        >
+                          {sched.detail}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          fontSize: "12.5px",
+                          fontWeight: 700,
+                          color: "#2C4696",
+                          backgroundColor: "#FFFFFF",
+                          padding: "7px 12px",
+                          borderRadius: "10px",
+                          border: "1px solid #C4D2F2",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        장소 · {sched.place}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 새 공식일정 등록 */}
+              <form
+                onSubmit={handleAddSchedule}
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.94)",
+                  borderRadius: "22px",
+                  padding: isMobile ? "22px 18px" : "28px 32px",
+                  border: "1px solid #C4D2F2",
+                }}
+              >
+                <h3
+                  style={{
+                    fontSize: "17px",
+                    fontWeight: 800,
+                    color: "#1B2E68",
+                    margin: "0 0 14px",
+                  }}
+                >
+                  + 새 공식일정 추가하기
+                </h3>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: isMobile ? "1fr" : "1fr 1.5fr 1fr",
+                    gap: "12px",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <input
+                    type="text"
+                    required
+                    placeholder="일시 (예: 2027.01.15 18:00)"
+                    value={newSched.date}
+                    onChange={(e) =>
+                      setNewSched({ ...newSched, date: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    required
+                    placeholder="일정 제목 (예: 겨울방학 합주 점검)"
+                    value={newSched.title}
+                    onChange={(e) =>
+                      setNewSched({ ...newSched, title: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    placeholder="장소 (예: 4208호)"
+                    value={newSched.place}
+                    onChange={(e) =>
+                      setNewSched({ ...newSched, place: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: isMobile ? "column" : "row",
+                    gap: "12px",
+                  }}
+                >
+                  <input
+                    type="text"
+                    placeholder="세부 설명 입력"
+                    value={newSched.detail}
+                    onChange={(e) =>
+                      setNewSched({ ...newSched, detail: e.target.value })
+                    }
+                    style={{ ...inputStyle, flex: 1 }}
+                  />
+                  <button
+                    type="submit"
+                    className="magic-btn"
+                    style={{
+                      padding: "13px 22px",
+                      fontSize: "13.5px",
+                      fontWeight: 700,
+                      background:
+                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      color: "#FFFFFF",
+                      border: "none",
+                      borderRadius: "14px",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    일정 등록
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* ---------- 탭 3: 공지사항 ---------- */}
+          {memberTab === "notice" && (
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "20px",
+              }}
+            >
+              <div
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.94)",
+                  borderRadius: "22px",
+                  padding: isMobile ? "22px 18px" : "30px 32px",
+                  border: "1px solid #C4D2F2",
+                }}
+              >
+                <h2
+                  style={{
+                    fontSize: isMobile ? "20px" : "24px",
+                    fontWeight: 800,
+                    color: "#1B2E68",
+                    margin: "0 0 18px",
+                  }}
+                >
+                  부원 전용 공지사항
+                </h2>
+
+                <div
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "14px",
+                  }}
+                >
+                  {notices.map((notice) => (
+                    <div
+                      key={notice.id}
+                      className="magic-card"
+                      style={{
+                        backgroundColor: "#F5F8FF",
+                        borderRadius: "16px",
+                        padding: "20px 22px",
+                        border: notice.pinned
+                          ? "1.5px solid #4C389E"
+                          : "1px solid #D3E0FA",
+                      }}
+                    >
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: "8px",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                          }}
+                        >
+                          {notice.pinned && (
+                            <span
+                              style={{
+                                padding: "3px 9px",
+                                borderRadius: "999px",
+                                backgroundColor: "#4C389E",
+                                color: "#FFFFFF",
+                                fontSize: "11px",
+                                fontWeight: 800,
+                              }}
+                            >
+                              중요 공지
+                            </span>
+                          )}
+                          <h3
+                            style={{
+                              fontSize: "16.5px",
+                              fontWeight: 800,
+                              color: "#1B2E68",
+                              margin: 0,
+                            }}
+                          >
+                            {notice.title}
+                          </h3>
+                        </div>
+
+                        <span
+                          style={{
+                            fontSize: "12px",
+                            color: "#5E73AD",
+                          }}
+                        >
+                          {notice.author} · {notice.date}
+                        </span>
+                      </div>
+
+                      <p
+                        style={{
+                          margin: 0,
+                          fontSize: "14px",
+                          color: "#2C4285",
+                          lineHeight: 1.65,
+                          wordBreak: "keep-all",
+                        }}
+                      >
+                        {notice.content}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 새 공지사항 작성 */}
+              <form
+                onSubmit={handleAddNotice}
+                style={{
+                  backgroundColor: "rgba(255, 255, 255, 0.94)",
+                  borderRadius: "22px",
+                  padding: isMobile ? "22px 18px" : "28px 32px",
+                  border: "1px solid #C4D2F2",
+                }}
+              >
+                <h3
+                  style={{
+                    fontSize: "17px",
+                    fontWeight: 800,
+                    color: "#1B2E68",
+                    margin: "0 0 14px",
+                  }}
+                >
+                  + 새 공지사항 작성하기
+                </h3>
+                <div style={{ marginBottom: "12px" }}>
+                  <input
+                    type="text"
+                    required
+                    placeholder="공지 제목을 입력하세요"
+                    value={newNotice.title}
+                    onChange={(e) =>
+                      setNewNotice({ ...newNotice, title: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                </div>
+                <div style={{ marginBottom: "14px" }}>
+                  <textarea
+                    required
+                    rows={3}
+                    placeholder="부원들에게 전달할 공지 내용을 작성하세요"
+                    value={newNotice.content}
+                    onChange={(e) =>
+                      setNewNotice({ ...newNotice, content: e.target.value })
+                    }
+                    style={{ ...inputStyle, resize: "vertical" }}
+                  />
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="submit"
+                    className="magic-btn"
+                    style={{
+                      padding: "12px 24px",
+                      fontSize: "13.5px",
+                      fontWeight: 700,
+                      background:
+                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      color: "#FFFFFF",
+                      border: "none",
+                      borderRadius: "999px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    공지 등록하기
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* ===================== 4. 메인 홈 화면 ===================== */}
       {page === "home" && (
         <>
-          {/* 오른쪽 고정 스크롤 내비게이션 (데스크톱 전용) */}
           {!isMobile && (
             <aside
               aria-label="섹션 이동"
@@ -1744,7 +3704,6 @@ export default function App() {
               position: "relative",
             }}
           >
-            {/* 은은한 푸른 새벽 오라 */}
             <div
               style={{
                 position: "absolute",
@@ -1760,7 +3719,6 @@ export default function App() {
               }}
             />
 
-            {/* 데스크톱: 오른쪽 상단 떠다니는 기타 배지 */}
             {!isMobile && (
               <div
                 aria-hidden="true"
@@ -1837,7 +3795,6 @@ export default function App() {
               </div>
             )}
 
-            {/* 데스크톱: 오른쪽 중단 떠다니는 무대 마이크 배지 */}
             {!isMobile && (
               <div
                 aria-hidden="true"
@@ -1976,7 +3933,6 @@ export default function App() {
               좋아하는 마음이 활동이 되는 곳
             </p>
 
-            {/* 모바일 전용: 밴드/보컬 콤팩트 배지 바 */}
             {isMobile && (
               <div
                 style={{
@@ -2143,7 +4099,7 @@ export default function App() {
               gap: isMobile ? "36px" : "72px",
             }}
           >
-            {/* 1. 소개 섹션 (기존 유지 + 자세한 소개 페이지 연결 버튼) */}
+            {/* 1. 소개 섹션 */}
             <RevealSection id="intro">
               <div
                 className="magic-card"
@@ -2325,9 +4281,21 @@ export default function App() {
                       요즘 새벽소리에서는
                     </h2>
                   </div>
-                  <span style={{ fontSize: "12px", color: "#5E73AD" }}>
-                    모든 공지는 회원 공간에서 확인
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() => openMemberArea("notice")}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      color: "#2C4696",
+                      cursor: "pointer",
+                      padding: 0,
+                    }}
+                  >
+                    모든 공지는 회원 공간에서 확인 →
+                  </button>
                 </div>
 
                 {[
