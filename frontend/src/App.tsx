@@ -3,14 +3,20 @@ import {
   useRef,
   useState,
   type FormEvent,
-  type MouseEvent,
   type ReactNode,
 } from "react";
 import clubPhoto from "./assets/db-cp.jpg";
 import clubLogoNk from "./assets/db-logonk.png";
 
 type SectionId = "intro" | "news" | "schedule" | "gallery";
-type PageView = "home" | "about" | "rule" | "apply" | "login" | "member";
+type PageView =
+  | "home"
+  | "about"
+  | "rule"
+  | "songs"
+  | "apply"
+  | "login"
+  | "member";
 type MemberTab = "schedule" | "notice" | "roster";
 
 interface MemberRecord {
@@ -42,6 +48,16 @@ interface OfficialScheduleItem {
   detail: string;
 }
 
+interface SongRequestItem {
+  id: string;
+  title: string;
+  artist: string;
+  requester: string;
+  reason: string;
+  likes: number;
+  createdAt: string;
+}
+
 interface UserAccount {
   username: string;
   password: string;
@@ -61,6 +77,8 @@ const NAV_ITEMS: { id: SectionId; label: string }[] = [
   { id: "schedule", label: "일정" },
   { id: "gallery", label: "사진" },
 ];
+
+const POSITIONS = ["기타", "보컬", "퍼커션", "신디", "베이스"] as const;
 
 const CLUB_RULES = [
   {
@@ -104,6 +122,36 @@ const CLUB_RULES = [
     title: "회식 참석 강요 절~대 없음",
     sub: "근데 사람 많을수록 재밌더라~",
     important: false,
+  },
+];
+
+const INITIAL_SONGS: SongRequestItem[] = [
+  {
+    id: "song-1",
+    title: "한 페이지가 될 수 있게",
+    artist: "DAY6 (데이식스)",
+    requester: "IT융합대 학우",
+    reason: "정기공연 오프닝이나 엔딩으로 다 같이 떼창하면 진짜 신날 것 같아요!",
+    likes: 14,
+    createdAt: "2026.11.24",
+  },
+  {
+    id: "song-2",
+    title: "사건의 지평선",
+    artist: "윤하",
+    requester: "새벽소리 팬",
+    reason: "밴드 사운드로 들으면 전율 돋을 것 같아서 신청합니다.",
+    likes: 11,
+    createdAt: "2026.11.27",
+  },
+  {
+    id: "song-3",
+    title: "Antifreeze",
+    artist: "검정치마",
+    requester: "인공지능공학 26",
+    reason: "새벽소리 특유의 감성적인 보컬이랑 너무 잘 어울릴 곡이에요.",
+    likes: 8,
+    createdAt: "2026.11.30",
   },
 ];
 
@@ -610,7 +658,7 @@ function InstagramIcon({ size = 16 }: { size?: number }) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth="2.1"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
@@ -655,7 +703,7 @@ function RevealSection({
           setVisible(true);
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.08 }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -666,13 +714,10 @@ function RevealSection({
       id={id}
       ref={ref}
       style={{
-        scrollMarginTop: "96px",
+        scrollMarginTop: "88px",
         opacity: visible ? 1 : 0,
-        transform: visible
-          ? "translateY(0) scale(1) rotateX(0deg)"
-          : "translateY(36px) scale(0.97) rotateX(3deg)",
-        transition:
-          "opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1), transform 0.8s cubic-bezier(0.22, 1, 0.36, 1)",
+        transform: visible ? "translateY(0)" : "translateY(18px)",
+        transition: "opacity 0.5s ease, transform 0.5s ease",
       }}
     >
       {children}
@@ -683,12 +728,12 @@ function RevealSection({
 const inputStyle = {
   width: "100%",
   boxSizing: "border-box" as const,
-  padding: "13px 15px",
+  padding: "12px 14px",
   fontSize: "14px",
-  color: "#1B2E68",
-  backgroundColor: "#F3F7FF",
-  border: "1px solid #C4D2F2",
-  borderRadius: "14px",
+  color: "#111827",
+  backgroundColor: "#FFFFFF",
+  border: "1px solid #D1D5DB",
+  borderRadius: "10px",
   outline: "none",
   fontFamily: UNIFIED_FONT,
 };
@@ -697,8 +742,8 @@ const labelStyle = {
   display: "block",
   fontSize: "13px",
   fontWeight: 700,
-  color: "#23397A",
-  marginBottom: "7px",
+  color: "#1F2937",
+  marginBottom: "6px",
   fontFamily: UNIFIED_FONT,
 };
 
@@ -706,11 +751,27 @@ export default function App() {
   const [page, setPage] = useState<PageView>("home");
   const [memberTab, setMemberTab] = useState<MemberTab>("roster");
   const [activeSection, setActiveSection] = useState<SectionId>("intro");
-  const [scrollProgress, setScrollProgress] = useState(0);
-  const [mouseOffset, setMouseOffset] = useState({ x: 0, y: 0 });
   const [isMobile, setIsMobile] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth <= 768 : false
   );
+
+  // 정기공연 추천곡 상태 (로그인 없이 누구나 열람/등록/추천 가능)
+  const [songRequests, setSongRequests] = useState<SongRequestItem[]>(() => {
+    try {
+      const saved = localStorage.getItem("daybreak_song_requests");
+      return saved ? JSON.parse(saved) : INITIAL_SONGS;
+    } catch {
+      return INITIAL_SONGS;
+    }
+  });
+  const [likedSongIds, setLikedSongIds] = useState<string[]>([]);
+  const [songForm, setSongForm] = useState({
+    title: "",
+    artist: "",
+    requester: "",
+    reason: "",
+  });
+  const [songSubmittedMsg, setSongSubmittedMsg] = useState(false);
 
   // 회원 계정 및 로그인 상태
   const [accounts, setAccounts] = useState<UserAccount[]>(() => {
@@ -782,14 +843,19 @@ export default function App() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // 신입 지원 폼 상태
   const [applyForm, setApplyForm] = useState({
     name: "",
     email: "",
     phone: "",
     major: "",
     studentId: "",
+    positions: [] as string[],
+    experience: "",
+    interviewTime: "",
     motivation: "",
   });
+  const [applyError, setApplyError] = useState("");
   const [applySubmitted, setApplySubmitted] = useState(false);
 
   const [loginForm, setLoginForm] = useState({
@@ -802,12 +868,7 @@ export default function App() {
     if (page !== "home") return;
 
     const handleScroll = () => {
-      const scrollTop = window.scrollY;
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      setScrollProgress(docHeight > 0 ? (scrollTop / docHeight) * 100 : 0);
-
-      const scrollPosition = scrollTop + window.innerHeight * 0.35;
+      const scrollPosition = window.scrollY + window.innerHeight * 0.35;
       for (let i = NAV_ITEMS.length - 1; i >= 0; i--) {
         const el = document.getElementById(NAV_ITEMS[i].id);
         if (el && el.offsetTop <= scrollPosition) {
@@ -822,17 +883,10 @@ export default function App() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [page]);
 
-  const handleHeroMouseMove = (e: MouseEvent<HTMLDivElement>) => {
-    if (isMobile) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const relX = (e.clientX - rect.left) / rect.width - 0.5;
-    const relY = (e.clientY - rect.top) / rect.height - 0.5;
-    setMouseOffset({ x: relX * 26, y: relY * 26 });
-  };
-
   const goHome = () => {
     setPage("home");
     setApplySubmitted(false);
+    setApplyError("");
     setLoginMessage("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -847,8 +901,15 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const openSongs = () => {
+    setSongSubmittedMsg(false);
+    setPage("songs");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const openApply = () => {
     setApplySubmitted(false);
+    setApplyError("");
     setPage("apply");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -888,9 +949,66 @@ export default function App() {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const togglePosition = (pos: string) => {
+    setApplyError("");
+    setApplyForm((prev) => ({
+      ...prev,
+      positions: prev.positions.includes(pos)
+        ? prev.positions.filter((p) => p !== pos)
+        : [...prev.positions, pos],
+    }));
+  };
+
   const handleApplySubmit = (e: FormEvent) => {
     e.preventDefault();
+    if (applyForm.positions.length === 0) {
+      setApplyError("지원 분야를 최소 1개 이상 선택해 주세요.");
+      return;
+    }
+    setApplyError("");
     setApplySubmitted(true);
+  };
+
+  const handleSongSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!songForm.title.trim() || !songForm.artist.trim()) return;
+
+    const today = new Date();
+    const formattedDate = `${today.getFullYear()}.${String(
+      today.getMonth() + 1
+    ).padStart(2, "0")}.${String(today.getDate()).padStart(2, "0")}`;
+
+    const newItem: SongRequestItem = {
+      id: `song-${Date.now()}`,
+      title: songForm.title.trim(),
+      artist: songForm.artist.trim(),
+      requester: songForm.requester.trim() || "익명의 학우",
+      reason:
+        songForm.reason.trim() || "정기공연 무대에서 꼭 듣고 싶은 곡입니다!",
+      likes: 1,
+      createdAt: formattedDate,
+    };
+
+    const updated = [newItem, ...songRequests];
+    setSongRequests(updated);
+    localStorage.setItem("daybreak_song_requests", JSON.stringify(updated));
+    setLikedSongIds((prev) => [...prev, newItem.id]);
+    setSongForm({ title: "", artist: "", requester: "", reason: "" });
+    setSongSubmittedMsg(true);
+  };
+
+  const handleLikeSong = (id: string) => {
+    const alreadyLiked = likedSongIds.includes(id);
+    const updated = songRequests.map((song) =>
+      song.id === id
+        ? { ...song, likes: alreadyLiked ? song.likes - 1 : song.likes + 1 }
+        : song
+    );
+    setSongRequests(updated);
+    localStorage.setItem("daybreak_song_requests", JSON.stringify(updated));
+    setLikedSongIds((prev) =>
+      alreadyLiked ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
 
   const handleLoginSubmit = (e: FormEvent) => {
@@ -1056,13 +1174,11 @@ export default function App() {
     <div
       style={{
         minHeight: "100vh",
-        background:
-          "linear-gradient(180deg, #E3ECFC 0%, #D6E2FA 48%, #DEE2FB 100%)",
-        color: "#1B2E68",
+        backgroundColor: "#FAF9F6",
+        color: "#111827",
         fontFamily: UNIFIED_FONT,
         textAlign: "left",
         overflowX: "hidden",
-        position: "relative",
       }}
     >
       <style>{`
@@ -1072,124 +1188,31 @@ export default function App() {
 
         input::placeholder,
         textarea::placeholder {
-          color: #6B80B8;
+          color: #9CA3AF;
         }
 
-        @keyframes heroRise {
-          0% {
-            opacity: 0;
-            transform: translateY(36px) scale(0.96);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-          }
+        input:focus,
+        textarea:focus,
+        select:focus {
+          border-color: #111827 !important;
         }
 
-        @keyframes gearLaunchLeft {
-          0% {
-            opacity: 0;
-            transform: translateY(120px) rotate(-24deg) scale(0.75);
-          }
-          65% {
-            opacity: 1;
-            transform: translateY(-10px) rotate(-8deg) scale(1.03);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) rotate(-10deg) scale(1);
-          }
+        .clean-card {
+          transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+        .clean-card:hover {
+          border-color: #9CA3AF;
         }
 
-        @keyframes gearLaunchRight {
-          0% {
-            opacity: 0;
-            transform: translateY(140px) rotate(24deg) scale(0.75);
-          }
-          65% {
-            opacity: 1;
-            transform: translateY(-12px) rotate(8deg) scale(1.03);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0) rotate(10deg) scale(1);
-          }
+        .clean-btn {
+          transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease;
         }
-
-        @keyframes floatGuitar {
-          0%, 100% {
-            transform: translateY(0px) rotate(-10deg);
-          }
-          50% {
-            transform: translateY(-14px) rotate(-5deg);
-          }
-        }
-
-        @keyframes floatMic {
-          0%, 100% {
-            transform: translateY(0px) rotate(10deg);
-          }
-          50% {
-            transform: translateY(-16px) rotate(15deg);
-          }
-        }
-
-        @keyframes pulseGlow {
-          0%, 100% {
-            transform: scale(1);
-            opacity: 0.65;
-          }
-          50% {
-            transform: scale(1.14);
-            opacity: 0.92;
-          }
-        }
-
-        @keyframes soundWave {
-          0%, 100% {
-            transform: scaleY(0.45);
-          }
-          50% {
-            transform: scaleY(1.25);
-          }
-        }
-
-        .magic-card {
-          transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
-        }
-        .magic-card:hover {
-          transform: translateY(-6px) scale(1.01);
-          box-shadow: 0 20px 40px rgba(27, 46, 102, 0.16);
-        }
-
-        .magic-btn {
-          transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, filter 0.25s ease;
-        }
-        .magic-btn:hover {
-          transform: translateY(-2px) scale(1.02);
-          box-shadow: 0 10px 22px rgba(34, 62, 145, 0.28);
-          filter: brightness(1.04);
+        .clean-btn:hover {
+          opacity: 0.9;
         }
       `}</style>
 
-      {/* 상단 스크롤 진행 바 */}
-      {page === "home" && (
-        <div
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            height: "4px",
-            width: `${scrollProgress}%`,
-            background:
-              "linear-gradient(90deg, #2563EB 0%, #3B49C8 55%, #5E3DB8 100%)",
-            zIndex: 60,
-            transition: "width 0.1s linear",
-          }}
-        />
-      )}
-
-      {/* 상단 바 */}
+      {/* 상단 네비게이션 바 */}
       <header
         style={{
           position: "sticky",
@@ -1200,10 +1223,10 @@ export default function App() {
           alignItems: "center",
           justifyContent: "space-between",
           gap: "8px",
-          padding: isMobile ? "10px 14px" : "12px 48px",
-          backgroundColor: "rgba(227, 236, 252, 0.88)",
-          backdropFilter: "blur(14px)",
-          borderBottom: "1px solid #C4D2F2",
+          padding: isMobile ? "12px 16px" : "14px 48px",
+          backgroundColor: "rgba(250, 249, 246, 0.94)",
+          backdropFilter: "blur(8px)",
+          borderBottom: "1px solid #E5E7EB",
         }}
       >
         <button
@@ -1223,7 +1246,7 @@ export default function App() {
             src={clubLogoNk}
             alt="새벽소리 로고"
             style={{
-              height: isMobile ? "32px" : "40px",
+              height: isMobile ? "30px" : "36px",
               width: "auto",
               objectFit: "contain",
               display: "block",
@@ -1235,27 +1258,23 @@ export default function App() {
           style={{
             display: "flex",
             flexWrap: "wrap",
-            gap: isMobile ? "5px" : "7px",
+            gap: isMobile ? "5px" : "8px",
             alignItems: "center",
           }}
         >
           <button
             type="button"
             onClick={openAbout}
-            className="magic-btn"
+            className="clean-btn"
             style={{
-              padding: isMobile ? "6px 9px" : "7px 11px",
-              fontSize: isMobile ? "11px" : "12px",
-              fontWeight: 700,
-              color: page === "about" ? "#FFFFFF" : "#22387A",
-              background:
-                page === "about"
-                  ? "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)"
-                  : "rgba(255, 255, 255, 0.92)",
-              border: page === "about" ? "none" : "1px solid #BDD0F5",
-              borderRadius: "999px",
+              padding: isMobile ? "6px 9px" : "7px 12px",
+              fontSize: isMobile ? "11.5px" : "13px",
+              fontWeight: 600,
+              color: page === "about" ? "#FFFFFF" : "#374151",
+              backgroundColor: page === "about" ? "#111827" : "transparent",
+              border: "1px solid transparent",
+              borderRadius: "8px",
               cursor: "pointer",
-              lineHeight: 1.2,
               whiteSpace: "nowrap",
             }}
           >
@@ -1264,21 +1283,37 @@ export default function App() {
 
           <button
             type="button"
-            onClick={openRule}
-            className="magic-btn"
+            onClick={openSongs}
+            className="clean-btn"
             style={{
-              padding: isMobile ? "6px 10px" : "7px 11px",
-              fontSize: isMobile ? "11px" : "12px",
-              fontWeight: 700,
-              color: page === "rule" ? "#FFFFFF" : "#22387A",
-              background:
-                page === "rule"
-                  ? "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)"
-                  : "#D4E0FA",
-              border: "none",
-              borderRadius: "999px",
+              padding: isMobile ? "6px 9px" : "7px 12px",
+              fontSize: isMobile ? "11.5px" : "13px",
+              fontWeight: 600,
+              color: page === "songs" ? "#FFFFFF" : "#B45309",
+              backgroundColor: page === "songs" ? "#111827" : "#FEF3C7",
+              border:
+                page === "songs" ? "1px solid #111827" : "1px solid #FDE68A",
+              borderRadius: "8px",
               cursor: "pointer",
-              lineHeight: 1.2,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {isMobile ? "추천곡" : "정기공연 추천곡"}
+          </button>
+
+          <button
+            type="button"
+            onClick={openRule}
+            className="clean-btn"
+            style={{
+              padding: isMobile ? "6px 9px" : "7px 12px",
+              fontSize: isMobile ? "11.5px" : "13px",
+              fontWeight: 600,
+              color: page === "rule" ? "#FFFFFF" : "#374151",
+              backgroundColor: page === "rule" ? "#111827" : "transparent",
+              border: "1px solid transparent",
+              borderRadius: "8px",
+              cursor: "pointer",
               whiteSpace: "nowrap",
             }}
           >
@@ -1291,21 +1326,21 @@ export default function App() {
             rel="noopener noreferrer"
             aria-label="새벽소리 인스타그램"
             title="Instagram"
-            className="magic-btn"
+            className="clean-btn"
             style={{
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              width: isMobile ? "30px" : "32px",
-              height: isMobile ? "30px" : "32px",
-              color: "#22387A",
-              backgroundColor: "rgba(255, 255, 255, 0.92)",
-              border: "1px solid #BDD0F5",
-              borderRadius: "999px",
+              width: "30px",
+              height: "30px",
+              color: "#374151",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #E5E7EB",
+              borderRadius: "8px",
               textDecoration: "none",
             }}
           >
-            <InstagramIcon size={15} />
+            <InstagramIcon size={14} />
           </a>
 
           <a
@@ -1314,21 +1349,21 @@ export default function App() {
             rel="noopener noreferrer"
             aria-label="새벽소리 유튜브"
             title="YouTube"
-            className="magic-btn"
+            className="clean-btn"
             style={{
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
-              width: isMobile ? "30px" : "32px",
-              height: isMobile ? "30px" : "32px",
-              color: "#22387A",
-              backgroundColor: "rgba(255, 255, 255, 0.92)",
-              border: "1px solid #BDD0F5",
-              borderRadius: "999px",
+              width: "30px",
+              height: "30px",
+              color: "#374151",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #E5E7EB",
+              borderRadius: "8px",
               textDecoration: "none",
             }}
           >
-            <YoutubeIcon size={15} />
+            <YoutubeIcon size={14} />
           </a>
 
           {currentUser ? (
@@ -1336,20 +1371,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openMemberArea("roster")}
-                className="magic-btn"
+                className="clean-btn"
                 style={{
                   padding: isMobile ? "6px 10px" : "7px 13px",
-                  fontSize: isMobile ? "11px" : "12px",
+                  fontSize: isMobile ? "11.5px" : "13px",
                   fontWeight: 700,
-                  background:
-                    page === "member"
-                      ? "linear-gradient(135deg, #162B6E 0%, #3B287E 100%)"
-                      : "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                  backgroundColor: "#111827",
                   color: "#FFFFFF",
                   border: "none",
-                  borderRadius: "999px",
+                  borderRadius: "8px",
                   cursor: "pointer",
-                  lineHeight: 1.2,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -1360,14 +1391,13 @@ export default function App() {
                 type="button"
                 onClick={handleLogout}
                 style={{
-                  padding: isMobile ? "6px 8px" : "7px 10px",
-                  fontSize: isMobile ? "11px" : "12px",
+                  padding: isMobile ? "6px 6px" : "7px 9px",
+                  fontSize: isMobile ? "11.5px" : "12.5px",
                   fontWeight: 600,
-                  color: "#4B619E",
+                  color: "#6B7280",
                   background: "transparent",
                   border: "none",
                   cursor: "pointer",
-                  lineHeight: 1.2,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -1379,17 +1409,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => openLogin("login")}
-                className="magic-btn"
+                className="clean-btn"
                 style={{
-                  padding: isMobile ? "6px 9px" : "7px 11px",
-                  fontSize: isMobile ? "11px" : "12px",
-                  fontWeight: page === "login" ? 700 : 600,
-                  color: page === "login" ? "#1B2E68" : "#2D448A",
-                  background: page === "login" ? "#D4E0FA" : "transparent",
-                  border: "none",
-                  borderRadius: "999px",
+                  padding: isMobile ? "6px 9px" : "7px 12px",
+                  fontSize: isMobile ? "11.5px" : "13px",
+                  fontWeight: 600,
+                  color: page === "login" ? "#111827" : "#4B5563",
+                  backgroundColor: page === "login" ? "#F3F4F6" : "transparent",
+                  border: "1px solid #E5E7EB",
+                  borderRadius: "8px",
                   cursor: "pointer",
-                  lineHeight: 1.2,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -1399,20 +1428,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={openApply}
-                className="magic-btn"
+                className="clean-btn"
                 style={{
                   padding: isMobile ? "6px 11px" : "7px 14px",
-                  fontSize: isMobile ? "11px" : "12px",
-                  fontWeight: 600,
-                  background:
-                    page === "apply"
-                      ? "linear-gradient(135deg, #162B6E 0%, #3B287E 100%)"
-                      : "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                  fontSize: isMobile ? "11.5px" : "13px",
+                  fontWeight: 700,
+                  backgroundColor: "#111827",
                   color: "#FFFFFF",
                   border: "none",
-                  borderRadius: "999px",
+                  borderRadius: "8px",
                   cursor: "pointer",
-                  lineHeight: 1.2,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -1427,10 +1452,9 @@ export default function App() {
       {page === "about" && (
         <div
           style={{
-            maxWidth: "880px",
+            maxWidth: "860px",
             margin: "0 auto",
-            padding: isMobile ? "32px 20px 80px" : "56px 36px 110px",
-            animation: "heroRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both",
+            padding: isMobile ? "28px 20px 80px" : "52px 32px 100px",
           }}
         >
           <button
@@ -1439,9 +1463,9 @@ export default function App() {
             style={{
               background: "transparent",
               border: "none",
-              color: "#2C4696",
+              color: "#4B5563",
               fontSize: "13px",
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: "pointer",
               padding: 0,
               marginBottom: "20px",
@@ -1452,26 +1476,24 @@ export default function App() {
 
           <div
             style={{
-              background:
-                "linear-gradient(135deg, #162B6E 0%, #273B8C 52%, #4F389E 100%)",
+              backgroundColor: "#111827",
               color: "#FFFFFF",
-              borderRadius: isMobile ? "22px" : "28px",
-              padding: isMobile ? "30px 22px" : "48px 44px",
-              boxShadow: "0 18px 40px rgba(22, 43, 110, 0.22)",
+              borderRadius: "16px",
+              padding: isMobile ? "28px 22px" : "44px 40px",
               marginBottom: "24px",
             }}
           >
             <div
               style={{
                 display: "inline-block",
-                padding: "6px 13px",
+                padding: "4px 10px",
                 fontSize: "11px",
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                backgroundColor: "rgba(255, 255, 255, 0.16)",
-                color: "#DCE7FC",
-                borderRadius: "999px",
-                marginBottom: "16px",
+                fontWeight: 700,
+                letterSpacing: "0.06em",
+                backgroundColor: "rgba(255, 255, 255, 0.12)",
+                color: "#FDE68A",
+                borderRadius: "6px",
+                marginBottom: "14px",
               }}
             >
               SINCE 1988 · CHOSUN UNIV. IT CONVERGENCE
@@ -1479,7 +1501,7 @@ export default function App() {
 
             <h1
               style={{
-                fontSize: isMobile ? "25px" : "36px",
+                fontSize: isMobile ? "24px" : "34px",
                 fontWeight: 800,
                 lineHeight: 1.38,
                 color: "#FFFFFF",
@@ -1498,7 +1520,7 @@ export default function App() {
                   ? "repeat(2, 1fr)"
                   : "repeat(4, 1fr)",
                 gap: "12px",
-                borderTop: "1px solid rgba(255, 255, 255, 0.2)",
+                borderTop: "1px solid rgba(255, 255, 255, 0.15)",
                 paddingTop: "20px",
               }}
             >
@@ -1511,15 +1533,15 @@ export default function App() {
                 <div
                   key={stat.label}
                   style={{
-                    backgroundColor: "rgba(255, 255, 255, 0.1)",
-                    borderRadius: "14px",
+                    backgroundColor: "rgba(255, 255, 255, 0.06)",
+                    borderRadius: "10px",
                     padding: "12px 14px",
                   }}
                 >
                   <div
                     style={{
                       fontSize: "11px",
-                      color: "#BED0FA",
+                      color: "#9CA3AF",
                       marginBottom: "4px",
                     }}
                   >
@@ -1543,17 +1565,16 @@ export default function App() {
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "18px",
+              gap: "16px",
             }}
           >
             <div
-              className="magic-card"
+              className="clean-card"
               style={{
-                backgroundColor: "rgba(255, 255, 255, 0.94)",
-                borderRadius: "22px",
-                padding: isMobile ? "24px 20px" : "34px 36px",
-                border: "1px solid #C4D2F2",
-                boxShadow: "0 8px 22px rgba(27, 46, 102, 0.06)",
+                backgroundColor: "#FFFFFF",
+                borderRadius: "14px",
+                padding: isMobile ? "24px 20px" : "32px 34px",
+                border: "1px solid #E5E7EB",
               }}
             >
               <div
@@ -1569,11 +1590,10 @@ export default function App() {
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    width: "28px",
-                    height: "28px",
-                    borderRadius: "999px",
-                    background:
-                      "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                    width: "26px",
+                    height: "26px",
+                    borderRadius: "6px",
+                    backgroundColor: "#111827",
                     color: "#FFFFFF",
                     fontSize: "12px",
                     fontWeight: 800,
@@ -1584,9 +1604,9 @@ export default function App() {
                 </span>
                 <h2
                   style={{
-                    fontSize: isMobile ? "20px" : "24px",
+                    fontSize: isMobile ? "19px" : "22px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: 0,
                   }}
                 >
@@ -1596,10 +1616,10 @@ export default function App() {
 
               <p
                 style={{
-                  fontSize: isMobile ? "14px" : "15.5px",
-                  color: "#2C4285",
+                  fontSize: isMobile ? "14px" : "15px",
+                  color: "#374151",
                   lineHeight: 1.8,
-                  margin: "0 0 14px",
+                  margin: "0 0 12px",
                   wordBreak: "keep-all",
                 }}
               >
@@ -1608,8 +1628,8 @@ export default function App() {
 
               <p
                 style={{
-                  fontSize: isMobile ? "14px" : "15.5px",
-                  color: "#2C4285",
+                  fontSize: isMobile ? "14px" : "15px",
+                  color: "#374151",
                   lineHeight: 1.8,
                   margin: "0 0 18px",
                   wordBreak: "keep-all",
@@ -1635,12 +1655,12 @@ export default function App() {
                   <span
                     key={major}
                     style={{
-                      padding: "5px 12px",
+                      padding: "5px 11px",
                       fontSize: "12px",
-                      fontWeight: 700,
-                      borderRadius: "999px",
-                      backgroundColor: "#E3ECFC",
-                      color: "#22387A",
+                      fontWeight: 600,
+                      borderRadius: "6px",
+                      backgroundColor: "#F3F4F6",
+                      color: "#374151",
                     }}
                   >
                     #{major}
@@ -1650,13 +1670,12 @@ export default function App() {
             </div>
 
             <div
-              className="magic-card"
+              className="clean-card"
               style={{
-                backgroundColor: "rgba(255, 255, 255, 0.94)",
-                borderRadius: "22px",
-                padding: isMobile ? "24px 20px" : "34px 36px",
-                border: "1px solid #C4D2F2",
-                boxShadow: "0 8px 22px rgba(27, 46, 102, 0.06)",
+                backgroundColor: "#FFFFFF",
+                borderRadius: "14px",
+                padding: isMobile ? "24px 20px" : "32px 34px",
+                border: "1px solid #E5E7EB",
               }}
             >
               <div
@@ -1672,11 +1691,10 @@ export default function App() {
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    width: "28px",
-                    height: "28px",
-                    borderRadius: "999px",
-                    background:
-                      "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                    width: "26px",
+                    height: "26px",
+                    borderRadius: "6px",
+                    backgroundColor: "#111827",
                     color: "#FFFFFF",
                     fontSize: "12px",
                     fontWeight: 800,
@@ -1687,9 +1705,9 @@ export default function App() {
                 </span>
                 <h2
                   style={{
-                    fontSize: isMobile ? "20px" : "24px",
+                    fontSize: isMobile ? "19px" : "22px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: 0,
                   }}
                 >
@@ -1699,8 +1717,8 @@ export default function App() {
 
               <p
                 style={{
-                  fontSize: isMobile ? "14px" : "15.5px",
-                  color: "#2C4285",
+                  fontSize: isMobile ? "14px" : "15px",
+                  color: "#374151",
                   lineHeight: 1.8,
                   margin: 0,
                   wordBreak: "keep-all",
@@ -1711,13 +1729,12 @@ export default function App() {
             </div>
 
             <div
-              className="magic-card"
+              className="clean-card"
               style={{
-                backgroundColor: "rgba(255, 255, 255, 0.94)",
-                borderRadius: "22px",
-                padding: isMobile ? "24px 20px" : "34px 36px",
-                border: "1px solid #C4D2F2",
-                boxShadow: "0 8px 22px rgba(27, 46, 102, 0.06)",
+                backgroundColor: "#FFFFFF",
+                borderRadius: "14px",
+                padding: isMobile ? "24px 20px" : "32px 34px",
+                border: "1px solid #E5E7EB",
               }}
             >
               <div
@@ -1733,11 +1750,10 @@ export default function App() {
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    width: "28px",
-                    height: "28px",
-                    borderRadius: "999px",
-                    background:
-                      "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                    width: "26px",
+                    height: "26px",
+                    borderRadius: "6px",
+                    backgroundColor: "#111827",
                     color: "#FFFFFF",
                     fontSize: "12px",
                     fontWeight: 800,
@@ -1748,9 +1764,9 @@ export default function App() {
                 </span>
                 <h2
                   style={{
-                    fontSize: isMobile ? "20px" : "24px",
+                    fontSize: isMobile ? "19px" : "22px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: 0,
                   }}
                 >
@@ -1760,10 +1776,10 @@ export default function App() {
 
               <p
                 style={{
-                  fontSize: isMobile ? "14px" : "15.5px",
-                  color: "#2C4285",
+                  fontSize: isMobile ? "14px" : "15px",
+                  color: "#374151",
                   lineHeight: 1.8,
-                  margin: "0 0 14px",
+                  margin: "0 0 12px",
                   wordBreak: "keep-all",
                 }}
               >
@@ -1772,8 +1788,8 @@ export default function App() {
 
               <p
                 style={{
-                  fontSize: isMobile ? "14px" : "15.5px",
-                  color: "#2C4285",
+                  fontSize: isMobile ? "14px" : "15px",
+                  color: "#374151",
                   lineHeight: 1.8,
                   margin: "0 0 20px",
                   wordBreak: "keep-all",
@@ -1799,12 +1815,12 @@ export default function App() {
                   <span
                     key={session}
                     style={{
-                      padding: "6px 13px",
+                      padding: "6px 12px",
                       fontSize: "12px",
                       fontWeight: 700,
-                      borderRadius: "999px",
-                      backgroundColor: "#DCE7FC",
-                      color: "#1B2E68",
+                      borderRadius: "6px",
+                      backgroundColor: "#FEF3C7",
+                      color: "#92400E",
                     }}
                   >
                     {session}
@@ -1816,12 +1832,11 @@ export default function App() {
 
           <div
             style={{
-              marginTop: "26px",
-              background:
-                "linear-gradient(135deg, #D1E1FA 0%, #DCE0F9 100%)",
-              border: "1px solid #BDD0F5",
-              borderRadius: "22px",
-              padding: isMobile ? "22px 20px" : "28px 34px",
+              marginTop: "24px",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #E5E7EB",
+              borderRadius: "14px",
+              padding: isMobile ? "22px 20px" : "26px 32px",
               display: "flex",
               flexDirection: isMobile ? "column" : "row",
               justifyContent: "space-between",
@@ -1832,18 +1847,18 @@ export default function App() {
             <div>
               <div
                 style={{
-                  fontSize: isMobile ? "17px" : "20px",
+                  fontSize: isMobile ? "17px" : "19px",
                   fontWeight: 800,
-                  color: "#1B2E68",
+                  color: "#111827",
                   marginBottom: "4px",
                 }}
               >
-                38기의 새로운 울림을 함께 채워갈 주인공을 기다립니다
+                새벽소리의 새로운 울림을 함께 채워갈 주인공을 기다립니다
               </div>
               <div
                 style={{
                   fontSize: "13.5px",
-                  color: "#3F5494",
+                  color: "#4B5563",
                 }}
               >
                 IT융합대학 학우라면 악기를 처음 다뤄보더라도 언제든 환영합니다!
@@ -1852,16 +1867,15 @@ export default function App() {
             <button
               type="button"
               onClick={openApply}
-              className="magic-btn"
+              className="clean-btn"
               style={{
-                padding: "13px 24px",
+                padding: "12px 22px",
                 fontSize: "14px",
                 fontWeight: 700,
-                background:
-                  "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                backgroundColor: "#111827",
                 color: "#FFFFFF",
                 border: "none",
-                borderRadius: "999px",
+                borderRadius: "8px",
                 cursor: "pointer",
                 whiteSpace: "nowrap",
               }}
@@ -1878,8 +1892,7 @@ export default function App() {
           style={{
             maxWidth: "820px",
             margin: "0 auto",
-            padding: isMobile ? "32px 20px 80px" : "56px 36px 110px",
-            animation: "heroRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both",
+            padding: isMobile ? "28px 20px 80px" : "52px 32px 100px",
           }}
         >
           <button
@@ -1888,9 +1901,9 @@ export default function App() {
             style={{
               background: "transparent",
               border: "none",
-              color: "#2C4696",
+              color: "#4B5563",
               fontSize: "13px",
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: "pointer",
               padding: 0,
               marginBottom: "20px",
@@ -1902,13 +1915,13 @@ export default function App() {
           <div
             style={{
               display: "inline-block",
-              padding: "6px 14px",
+              padding: "4px 10px",
               fontSize: "11px",
-              fontWeight: 800,
-              letterSpacing: "0.08em",
-              backgroundColor: "#D4E0FA",
-              color: "#22387A",
-              borderRadius: "999px",
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              backgroundColor: "#F3F4F6",
+              color: "#374151",
+              borderRadius: "6px",
               marginBottom: "12px",
             }}
           >
@@ -1917,11 +1930,11 @@ export default function App() {
 
           <h1
             style={{
-              fontSize: isMobile ? "30px" : "44px",
+              fontSize: isMobile ? "28px" : "40px",
               fontWeight: 800,
               lineHeight: 1.25,
-              color: "#1B2E68",
-              margin: "0 0 12px",
+              color: "#111827",
+              margin: "0 0 10px",
               letterSpacing: "-0.02em",
             }}
           >
@@ -1931,8 +1944,8 @@ export default function App() {
           <p
             style={{
               fontSize: isMobile ? "14px" : "15px",
-              color: "#3F5494",
-              margin: "0 0 32px",
+              color: "#4B5563",
+              margin: "0 0 28px",
               lineHeight: 1.6,
             }}
           >
@@ -1943,26 +1956,20 @@ export default function App() {
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: "14px",
+              gap: "12px",
             }}
           >
-            {CLUB_RULES.map((rule, idx) => (
+            {CLUB_RULES.map((rule) => (
               <div
                 key={rule.num}
-                className="magic-card"
+                className="clean-card"
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: "20px",
-                  padding: isMobile ? "18px 20px" : "24px 28px",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "12px",
+                  padding: isMobile ? "18px 20px" : "22px 26px",
                   border: rule.important
-                    ? "2px solid #4C389E"
-                    : "1px solid #C4D2F2",
-                  boxShadow: rule.important
-                    ? "0 12px 28px rgba(76, 56, 158, 0.16)"
-                    : "0 6px 18px rgba(27, 46, 102, 0.05)",
-                  animation: `heroRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) ${
-                    idx * 0.06
-                  }s both`,
+                    ? "1.5px solid #D97706"
+                    : "1px solid #E5E7EB",
                 }}
               >
                 <div
@@ -1970,7 +1977,7 @@ export default function App() {
                     display: "flex",
                     alignItems: "center",
                     gap: "12px",
-                    marginBottom: "8px",
+                    marginBottom: "6px",
                   }}
                 >
                   <span
@@ -1978,11 +1985,10 @@ export default function App() {
                       display: "inline-flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "999px",
-                      background:
-                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      width: "26px",
+                      height: "26px",
+                      borderRadius: "6px",
+                      backgroundColor: rule.important ? "#D97706" : "#111827",
                       color: "#FFFFFF",
                       fontSize: "12px",
                       fontWeight: 800,
@@ -1994,9 +2000,9 @@ export default function App() {
 
                   <h2
                     style={{
-                      fontSize: isMobile ? "17px" : "20px",
+                      fontSize: isMobile ? "16px" : "19px",
                       fontWeight: 800,
-                      color: "#1B2E68",
+                      color: "#111827",
                       margin: 0,
                       lineHeight: 1.35,
                     }}
@@ -2007,12 +2013,12 @@ export default function App() {
                   {rule.important && (
                     <span
                       style={{
-                        padding: "4px 10px",
+                        padding: "3px 9px",
                         fontSize: "11px",
                         fontWeight: 800,
-                        borderRadius: "999px",
-                        backgroundColor: "#FDECEC",
-                        color: "#C92A2A",
+                        borderRadius: "6px",
+                        backgroundColor: "#FEF2F2",
+                        color: "#DC2626",
                         marginLeft: "auto",
                         flexShrink: 0,
                       }}
@@ -2025,10 +2031,10 @@ export default function App() {
                 <p
                   style={{
                     margin: 0,
-                    paddingLeft: "40px",
+                    paddingLeft: "38px",
                     fontSize: isMobile ? "13px" : "14px",
-                    fontWeight: 600,
-                    color: "#2C4696",
+                    fontWeight: 500,
+                    color: "#4B5563",
                     lineHeight: 1.5,
                   }}
                 >
@@ -2040,14 +2046,13 @@ export default function App() {
         </div>
       )}
 
-      {/* ===================== 1. 신입 지원 화면 ===================== */}
-      {page === "apply" && (
+      {/* ===================== 0-C. 정기공연 노래 추천 화면 (비로그인 공개) ===================== */}
+      {page === "songs" && (
         <div
           style={{
-            maxWidth: "820px",
+            maxWidth: "860px",
             margin: "0 auto",
-            padding: isMobile ? "32px 20px 80px" : "56px 32px 100px",
-            animation: "heroRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both",
+            padding: isMobile ? "28px 20px 80px" : "52px 32px 100px",
           }}
         >
           <button
@@ -2056,9 +2061,348 @@ export default function App() {
             style={{
               background: "transparent",
               border: "none",
-              color: "#2C4696",
+              color: "#4B5563",
               fontSize: "13px",
+              fontWeight: 600,
+              cursor: "pointer",
+              padding: 0,
+              marginBottom: "20px",
+            }}
+          >
+            ← 홈으로 돌아가기
+          </button>
+
+          <div
+            style={{
+              display: "inline-block",
+              padding: "4px 10px",
+              fontSize: "11px",
               fontWeight: 700,
+              letterSpacing: "0.06em",
+              backgroundColor: "#FEF3C7",
+              color: "#92400E",
+              borderRadius: "6px",
+              marginBottom: "10px",
+            }}
+          >
+            SETLIST SUGGESTION
+          </div>
+
+          <h1
+            style={{
+              fontSize: isMobile ? "28px" : "40px",
+              fontWeight: 800,
+              lineHeight: 1.25,
+              color: "#111827",
+              margin: "0 0 10px",
+              letterSpacing: "-0.02em",
+              wordBreak: "keep-all",
+            }}
+          >
+            정기공연 때 듣고 싶은 노래를 추천해 주세요
+          </h1>
+
+          <p
+            style={{
+              fontSize: isMobile ? "14px" : "15px",
+              color: "#4B5563",
+              margin: "0 0 28px",
+              lineHeight: 1.6,
+              wordBreak: "keep-all",
+            }}
+          >
+            로그인 없이 누구나 자유롭게 신청곡을 남길 수 있습니다. 여러분이 추천해 주신 곡은 다음 정기공연 선곡 회의에 적극 반영됩니다!
+          </p>
+
+          {/* 노래 추천 작성 폼 */}
+          <div
+            style={{
+              backgroundColor: "#FFFFFF",
+              borderRadius: "14px",
+              padding: isMobile ? "22px 18px" : "30px 32px",
+              border: "1px solid #E5E7EB",
+              marginBottom: "28px",
+            }}
+          >
+            <h2
+              style={{
+                fontSize: "18px",
+                fontWeight: 800,
+                color: "#111827",
+                margin: "0 0 16px",
+              }}
+            >
+              신청곡 남기기
+            </h2>
+
+            <form onSubmit={handleSongSubmit}>
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                  gap: "14px",
+                  marginBottom: "14px",
+                }}
+              >
+                <div>
+                  <label style={labelStyle}>곡 제목 *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="예: 한 페이지가 될 수 있게"
+                    value={songForm.title}
+                    onChange={(e) => {
+                      setSongSubmittedMsg(false);
+                      setSongForm({ ...songForm, title: e.target.value });
+                    }}
+                    style={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>아티스트 (가수/밴드) *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="예: DAY6"
+                    value={songForm.artist}
+                    onChange={(e) => {
+                      setSongSubmittedMsg(false);
+                      setSongForm({ ...songForm, artist: e.target.value });
+                    }}
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: isMobile ? "1fr" : "1fr 2fr",
+                  gap: "14px",
+                  marginBottom: "18px",
+                }}
+              >
+                <div>
+                  <label style={labelStyle}>추천인 (닉네임/학과)</label>
+                  <input
+                    type="text"
+                    placeholder="예: 컴공 26학번"
+                    value={songForm.requester}
+                    onChange={(e) =>
+                      setSongForm({ ...songForm, requester: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                </div>
+                <div>
+                  <label style={labelStyle}>추천 이유 한마디</label>
+                  <input
+                    type="text"
+                    placeholder="이 곡을 정기공연에서 듣고 싶은 이유를 적어주세요!"
+                    value={songForm.reason}
+                    onChange={(e) =>
+                      setSongForm({ ...songForm, reason: e.target.value })
+                    }
+                    style={inputStyle}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: "10px",
+                }}
+              >
+                {songSubmittedMsg ? (
+                  <span
+                    style={{
+                      fontSize: "13px",
+                      fontWeight: 700,
+                      color: "#059669",
+                    }}
+                  >
+                    ✓ 추천곡이 등록되었습니다! 아래 목록에서 바로 확인하실 수 있어요.
+                  </span>
+                ) : (
+                  <span style={{ fontSize: "12.5px", color: "#6B7280" }}>
+                    마음에 드는 다른 분의 추천곡에 공감을 눌러주세요.
+                  </span>
+                )}
+
+                <button
+                  type="submit"
+                  className="clean-btn"
+                  style={{
+                    width: isMobile ? "100%" : "auto",
+                    padding: "12px 24px",
+                    fontSize: "14px",
+                    fontWeight: 700,
+                    backgroundColor: "#111827",
+                    color: "#FFFFFF",
+                    border: "none",
+                    borderRadius: "8px",
+                    cursor: "pointer",
+                  }}
+                >
+                  노래 추천하기
+                </button>
+              </div>
+            </form>
+          </div>
+
+          {/* 추천된 곡 리스트 */}
+          <div>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "14px",
+              }}
+            >
+              <h2
+                style={{
+                  fontSize: "18px",
+                  fontWeight: 800,
+                  color: "#111827",
+                  margin: 0,
+                }}
+              >
+                현재 추천된 곡 ({songRequests.length}곡)
+              </h2>
+              <span style={{ fontSize: "12px", color: "#6B7280" }}>
+                공감순 정렬
+              </span>
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "12px",
+              }}
+            >
+              {[...songRequests]
+                .sort((a, b) => b.likes - a.likes)
+                .map((song) => {
+                  const isLiked = likedSongIds.includes(song.id);
+                  return (
+                    <div
+                      key={song.id}
+                      className="clean-card"
+                      style={{
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: "12px",
+                        padding: isMobile ? "18px" : "20px 24px",
+                        border: "1px solid #E5E7EB",
+                        display: "flex",
+                        flexDirection: isMobile ? "column" : "row",
+                        justifyContent: "space-between",
+                        alignItems: isMobile ? "flex-start" : "center",
+                        gap: "14px",
+                      }}
+                    >
+                      <div style={{ flex: 1 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexWrap: "wrap",
+                            alignItems: "baseline",
+                            gap: "8px",
+                            marginBottom: "6px",
+                          }}
+                        >
+                          <span
+                            style={{
+                              fontSize: "17px",
+                              fontWeight: 800,
+                              color: "#111827",
+                            }}
+                          >
+                            {song.title}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "13.5px",
+                              fontWeight: 600,
+                              color: "#D97706",
+                            }}
+                          >
+                            {song.artist}
+                          </span>
+                        </div>
+                        <p
+                          style={{
+                            fontSize: "13.5px",
+                            color: "#374151",
+                            margin: "0 0 8px",
+                            lineHeight: 1.5,
+                            wordBreak: "keep-all",
+                          }}
+                        >
+                          {song.reason}
+                        </p>
+                        <div
+                          style={{
+                            fontSize: "12px",
+                            color: "#6B7280",
+                          }}
+                        >
+                          추천인: {song.requester} · {song.createdAt}
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => handleLikeSong(song.id)}
+                        className="clean-btn"
+                        style={{
+                          padding: "8px 14px",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          borderRadius: "8px",
+                          border: isLiked
+                            ? "1px solid #D97706"
+                            : "1px solid #D1D5DB",
+                          backgroundColor: isLiked ? "#FEF3C7" : "#FFFFFF",
+                          color: isLiked ? "#92400E" : "#374151",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                          alignSelf: isMobile ? "flex-end" : "center",
+                        }}
+                      >
+                        {isLiked ? "♥" : "♡"} 듣고 싶어요 {song.likes}
+                      </button>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================== 1. 신입 지원 화면 ===================== */}
+      {page === "apply" && (
+        <div
+          style={{
+            maxWidth: "820px",
+            margin: "0 auto",
+            padding: isMobile ? "28px 20px 80px" : "52px 32px 100px",
+          }}
+        >
+          <button
+            type="button"
+            onClick={goHome}
+            style={{
+              background: "transparent",
+              border: "none",
+              color: "#4B5563",
+              fontSize: "13px",
+              fontWeight: 600,
               cursor: "pointer",
               padding: 0,
               marginBottom: "20px",
@@ -2070,48 +2414,45 @@ export default function App() {
           <div
             style={{
               fontSize: "12px",
-              fontWeight: 800,
-              letterSpacing: "0.08em",
-              color: "#2C4696",
-              marginBottom: "10px",
+              fontWeight: 700,
+              letterSpacing: "0.06em",
+              color: "#D97706",
+              marginBottom: "8px",
             }}
           >
-            JOIN THE NEXT CHAPTER
+            NEW MEMBER RECRUITING
           </div>
 
           <h1
             style={{
-              fontSize: isMobile ? "32px" : "44px",
+              fontSize: isMobile ? "30px" : "42px",
               fontWeight: 800,
               lineHeight: 1.24,
-              color: "#1B2E68",
-              margin: "0 0 14px",
+              color: "#111827",
+              margin: "0 0 12px",
               letterSpacing: "-0.02em",
             }}
           >
-            당신의 관심사를
-            <br />
-            함께 펼쳐봐요.
+            새벽소리 신입 부원 지원
           </h1>
 
           <p
             style={{
               fontSize: isMobile ? "14px" : "15px",
-              color: "#3F5494",
-              margin: "0 0 28px",
+              color: "#4B5563",
+              margin: "0 0 26px",
               lineHeight: 1.6,
             }}
           >
-            잘하는 것보다 좋아하는 마음을 기다립니다. 아래 내용을 편하게 작성해 주세요.
+            잘하는 것보다 음악을 좋아하는 마음을 기다립니다. 아래 항목을 작성해 제출해 주세요.
           </p>
 
           <div
             style={{
-              backgroundColor: "rgba(255, 255, 255, 0.94)",
-              borderRadius: isMobile ? "22px" : "28px",
-              padding: isMobile ? "24px 20px" : "40px",
-              border: "1px solid #C4D2F2",
-              boxShadow: "0 12px 32px rgba(27, 46, 102, 0.08)",
+              backgroundColor: "#FFFFFF",
+              borderRadius: "16px",
+              padding: isMobile ? "24px 20px" : "38px",
+              border: "1px solid #E5E7EB",
             }}
           >
             {applySubmitted ? (
@@ -2119,13 +2460,13 @@ export default function App() {
                 <div
                   style={{
                     display: "inline-block",
-                    padding: "6px 14px",
-                    borderRadius: "999px",
-                    backgroundColor: "#D4E0FA",
-                    color: "#22387A",
+                    padding: "5px 12px",
+                    borderRadius: "6px",
+                    backgroundColor: "#FEF3C7",
+                    color: "#92400E",
                     fontSize: "12px",
                     fontWeight: 700,
-                    marginBottom: "16px",
+                    marginBottom: "14px",
                   }}
                 >
                   APPLICATION RECEIVED
@@ -2134,7 +2475,7 @@ export default function App() {
                   style={{
                     fontSize: isMobile ? "22px" : "26px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     marginBottom: "10px",
                   }}
                 >
@@ -2143,26 +2484,36 @@ export default function App() {
                 <p
                   style={{
                     fontSize: "14px",
-                    color: "#3F5494",
-                    marginBottom: "28px",
+                    color: "#4B5563",
+                    marginBottom: "8px",
                     lineHeight: 1.6,
                   }}
                 >
-                  입력하신 연락처({applyForm.phone || "미입력"})로 면접 및 오리엔테이션 안내를 드리겠습니다.
+                  지원 분야:{" "}
+                  <strong>{applyForm.positions.join(", ")}</strong>
+                </p>
+                <p
+                  style={{
+                    fontSize: "14px",
+                    color: "#4B5563",
+                    marginBottom: "26px",
+                    lineHeight: 1.6,
+                  }}
+                >
+                  입력하신 연락처({applyForm.phone || "미입력"})로 면접 시간을 조율하는 안내 문자를 보내드리겠습니다.
                 </p>
                 <button
                   type="button"
                   onClick={goHome}
-                  className="magic-btn"
+                  className="clean-btn"
                   style={{
-                    padding: "13px 26px",
+                    padding: "12px 24px",
                     fontSize: "14px",
                     fontWeight: 700,
-                    background:
-                      "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                    backgroundColor: "#111827",
                     color: "#FFFFFF",
                     border: "none",
-                    borderRadius: "999px",
+                    borderRadius: "8px",
                     cursor: "pointer",
                   }}
                 >
@@ -2171,16 +2522,17 @@ export default function App() {
               </div>
             ) : (
               <form onSubmit={handleApplySubmit}>
+                {/* 이름 / 학번 */}
                 <div
                   style={{
                     display: "grid",
                     gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-                    gap: "18px",
-                    marginBottom: "18px",
+                    gap: "16px",
+                    marginBottom: "16px",
                   }}
                 >
                   <div>
-                    <label style={labelStyle}>이름</label>
+                    <label style={labelStyle}>이름 *</label>
                     <input
                       type="text"
                       required
@@ -2193,7 +2545,47 @@ export default function App() {
                     />
                   </div>
                   <div>
-                    <label style={labelStyle}>이메일</label>
+                    <label style={labelStyle}>학번 *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="20270000"
+                      value={applyForm.studentId}
+                      onChange={(e) =>
+                        setApplyForm({
+                          ...applyForm,
+                          studentId: e.target.value,
+                        })
+                      }
+                      style={inputStyle}
+                    />
+                  </div>
+                </div>
+
+                {/* 학과 / 이메일 */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
+                    gap: "16px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <div>
+                    <label style={labelStyle}>학과 *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="인공지능공학전공"
+                      value={applyForm.major}
+                      onChange={(e) =>
+                        setApplyForm({ ...applyForm, major: e.target.value })
+                      }
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>이메일 *</label>
                     <input
                       type="email"
                       required
@@ -2207,67 +2599,134 @@ export default function App() {
                   </div>
                 </div>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: isMobile ? "1fr" : "1fr 1fr",
-                    gap: "18px",
-                    marginBottom: "18px",
-                  }}
-                >
-                  <div>
-                    <label style={labelStyle}>연락처</label>
-                    <input
-                      type="tel"
-                      required
-                      placeholder="010-0000-0000"
-                      value={applyForm.phone}
-                      onChange={(e) =>
-                        setApplyForm({ ...applyForm, phone: e.target.value })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>학과</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="인공지능공학전공"
-                      value={applyForm.major}
-                      onChange={(e) =>
-                        setApplyForm({ ...applyForm, major: e.target.value })
-                      }
-                      style={inputStyle}
-                    />
-                  </div>
+                {/* 연락처 + 면접 시간 조율 안내 문구 */}
+                <div style={{ marginBottom: "20px" }}>
+                  <label style={labelStyle}>핸드폰 번호 *</label>
+                  <input
+                    type="tel"
+                    required
+                    placeholder="010-0000-0000"
+                    value={applyForm.phone}
+                    onChange={(e) =>
+                      setApplyForm({ ...applyForm, phone: e.target.value })
+                    }
+                    style={{
+                      ...inputStyle,
+                      maxWidth: isMobile ? "100%" : "360px",
+                    }}
+                  />
+                  <p
+                    style={{
+                      margin: "6px 0 0",
+                      fontSize: "12px",
+                      color: "#6B7280",
+                      lineHeight: 1.4,
+                    }}
+                  >
+                    ※ 입력하신 번호로 면접 시간을 맞춰보는 안내 문자를 보내드릴 예정입니다.
+                  </p>
                 </div>
 
-                <div
-                  style={{
-                    maxWidth: isMobile ? "100%" : "350px",
-                    marginBottom: "18px",
-                  }}
-                >
-                  <label style={labelStyle}>학번</label>
+                {/* 지원 분야 선택 (기타 / 보컬 / 퍼커션 / 신디 / 베이스) */}
+                <div style={{ marginBottom: "18px" }}>
+                  <label style={labelStyle}>
+                    지원 분야 선택 *{" "}
+                    <span
+                      style={{
+                        fontWeight: 500,
+                        fontSize: "12px",
+                        color: "#6B7280",
+                      }}
+                    >
+                      (중복 선택 가능)
+                    </span>
+                  </label>
+                  <div
+                    style={{
+                      display: "flex",
+                      flexWrap: "wrap",
+                      gap: "8px",
+                    }}
+                  >
+                    {POSITIONS.map((pos) => {
+                      const selected = applyForm.positions.includes(pos);
+                      return (
+                        <button
+                          key={pos}
+                          type="button"
+                          onClick={() => togglePosition(pos)}
+                          style={{
+                            padding: "10px 18px",
+                            fontSize: "14px",
+                            fontWeight: 700,
+                            borderRadius: "8px",
+                            border: selected
+                              ? "1.5px solid #111827"
+                              : "1px solid #D1D5DB",
+                            backgroundColor: selected ? "#111827" : "#FFFFFF",
+                            color: selected ? "#FFFFFF" : "#374151",
+                            cursor: "pointer",
+                            transition: "all 0.15s ease",
+                          }}
+                        >
+                          {selected ? `✓ ${pos}` : pos}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {applyError && (
+                    <p
+                      style={{
+                        margin: "6px 0 0",
+                        fontSize: "12.5px",
+                        fontWeight: 600,
+                        color: "#DC2626",
+                      }}
+                    >
+                      {applyError}
+                    </p>
+                  )}
+                </div>
+
+                {/* 지원 분야 경력 */}
+                <div style={{ marginBottom: "16px" }}>
+                  <label style={labelStyle}>지원 분야 경력</label>
                   <input
                     type="text"
-                    required
-                    placeholder="20270000"
-                    value={applyForm.studentId}
+                    placeholder="예: 없음(초보), 통기타 독학 6개월, 고등학교 밴드부 보컬 등 자유롭게 적어주세요"
+                    value={applyForm.experience}
                     onChange={(e) =>
-                      setApplyForm({ ...applyForm, studentId: e.target.value })
+                      setApplyForm({ ...applyForm, experience: e.target.value })
                     }
                     style={inputStyle}
                   />
                 </div>
 
-                <div style={{ marginBottom: "24px" }}>
-                  <label style={labelStyle}>지원 동기</label>
+                {/* 면접 가능한 시간 */}
+                <div style={{ marginBottom: "16px" }}>
+                  <label style={labelStyle}>면접 가능한 시간 *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="예: 화/목 오후 5시 이후, 수요일 공강 시간대 가능"
+                    value={applyForm.interviewTime}
+                    onChange={(e) =>
+                      setApplyForm({
+                        ...applyForm,
+                        interviewTime: e.target.value,
+                      })
+                    }
+                    style={inputStyle}
+                  />
+                </div>
+
+                {/* 지원 동기 */}
+                <div style={{ marginBottom: "22px" }}>
+                  <label style={labelStyle}>지원 동기 *</label>
                   <textarea
                     required
                     rows={4}
-                    placeholder="새벽소리와 함께하고 싶은 이유를 들려주세요."
+                    placeholder="새벽소리와 함께하고 싶은 이유를 편하게 들려주세요."
                     value={applyForm.motivation}
                     onChange={(e) =>
                       setApplyForm({ ...applyForm, motivation: e.target.value })
@@ -2279,20 +2738,36 @@ export default function App() {
                   />
                 </div>
 
+                {/* 초보자 환영 안내 */}
+                <div
+                  style={{
+                    padding: "14px 16px",
+                    borderRadius: "10px",
+                    backgroundColor: "#FEF3C7",
+                    border: "1px solid #FDE68A",
+                    color: "#92400E",
+                    fontSize: "13.5px",
+                    fontWeight: 600,
+                    lineHeight: 1.5,
+                    marginBottom: "22px",
+                  }}
+                >
+                  악기를 한 번도 다뤄보지 않은 <strong>초보자도 대환영</strong>합니다! 기초부터 선배·동기들과 함께 차근차근 배워갈 수 있으니 부담 없이 지원해 주세요.
+                </div>
+
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <button
                     type="submit"
-                    className="magic-btn"
+                    className="clean-btn"
                     style={{
                       width: isMobile ? "100%" : "auto",
-                      padding: "14px 28px",
-                      fontSize: "15px",
+                      padding: "13px 26px",
+                      fontSize: "14.5px",
                       fontWeight: 700,
-                      background:
-                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      backgroundColor: "#111827",
                       color: "#FFFFFF",
                       border: "none",
-                      borderRadius: "999px",
+                      borderRadius: "8px",
                       cursor: "pointer",
                     }}
                   >
@@ -2309,10 +2784,9 @@ export default function App() {
       {page === "login" && (
         <div
           style={{
-            maxWidth: "460px",
+            maxWidth: "440px",
             margin: "0 auto",
-            padding: isMobile ? "36px 20px 90px" : "68px 24px 120px",
-            animation: "heroRise 0.65s cubic-bezier(0.22, 1, 0.36, 1) both",
+            padding: isMobile ? "32px 20px 90px" : "60px 24px 110px",
           }}
         >
           <button
@@ -2321,9 +2795,9 @@ export default function App() {
             style={{
               background: "transparent",
               border: "none",
-              color: "#2C4696",
+              color: "#4B5563",
               fontSize: "13px",
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: "pointer",
               padding: 0,
               marginBottom: "20px",
@@ -2334,11 +2808,10 @@ export default function App() {
 
           <div
             style={{
-              backgroundColor: "rgba(255, 255, 255, 0.94)",
-              borderRadius: isMobile ? "22px" : "28px",
-              padding: isMobile ? "28px 22px" : "38px 36px",
-              border: "1px solid #C4D2F2",
-              boxShadow: "0 12px 32px rgba(27, 46, 102, 0.1)",
+              backgroundColor: "#FFFFFF",
+              borderRadius: "16px",
+              padding: isMobile ? "26px 20px" : "34px 32px",
+              border: "1px solid #E5E7EB",
             }}
           >
             {/* 로그인 / 회원가입 탭 전환 */}
@@ -2346,11 +2819,11 @@ export default function App() {
               style={{
                 display: "grid",
                 gridTemplateColumns: "1fr 1fr",
-                gap: "6px",
-                backgroundColor: "#E3ECFC",
-                padding: "5px",
-                borderRadius: "999px",
-                marginBottom: "24px",
+                gap: "4px",
+                backgroundColor: "#F3F4F6",
+                padding: "4px",
+                borderRadius: "10px",
+                marginBottom: "22px",
               }}
             >
               <button
@@ -2360,16 +2833,15 @@ export default function App() {
                   setLoginMessage("");
                 }}
                 style={{
-                  padding: "9px 12px",
+                  padding: "8px 12px",
                   fontSize: "13px",
                   fontWeight: 700,
-                  borderRadius: "999px",
+                  borderRadius: "8px",
                   border: "none",
                   cursor: "pointer",
                   backgroundColor:
-                    authMode === "login" ? "#1E3A8A" : "transparent",
-                  color: authMode === "login" ? "#FFFFFF" : "#2C4696",
-                  transition: "all 0.2s ease",
+                    authMode === "login" ? "#111827" : "transparent",
+                  color: authMode === "login" ? "#FFFFFF" : "#4B5563",
                 }}
               >
                 회원 로그인
@@ -2381,16 +2853,15 @@ export default function App() {
                   setLoginMessage("");
                 }}
                 style={{
-                  padding: "9px 12px",
+                  padding: "8px 12px",
                   fontSize: "13px",
                   fontWeight: 700,
-                  borderRadius: "999px",
+                  borderRadius: "8px",
                   border: "none",
                   cursor: "pointer",
                   backgroundColor:
-                    authMode === "signup" ? "#1E3A8A" : "transparent",
-                  color: authMode === "signup" ? "#FFFFFF" : "#2C4696",
-                  transition: "all 0.2s ease",
+                    authMode === "signup" ? "#111827" : "transparent",
+                  color: authMode === "signup" ? "#FFFFFF" : "#4B5563",
                 }}
               >
                 부원 회원가입
@@ -2401,9 +2872,9 @@ export default function App() {
               <>
                 <h1
                   style={{
-                    fontSize: isMobile ? "23px" : "26px",
+                    fontSize: isMobile ? "22px" : "24px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: "0 0 8px",
                   }}
                 >
@@ -2412,7 +2883,7 @@ export default function App() {
                 <p
                   style={{
                     fontSize: "13.5px",
-                    color: "#3F5494",
+                    color: "#4B5563",
                     margin: "0 0 22px",
                     lineHeight: 1.5,
                   }}
@@ -2421,7 +2892,7 @@ export default function App() {
                 </p>
 
                 <form onSubmit={handleLoginSubmit}>
-                  <div style={{ marginBottom: "16px" }}>
+                  <div style={{ marginBottom: "14px" }}>
                     <label style={labelStyle}>아이디</label>
                     <input
                       type="text"
@@ -2434,7 +2905,7 @@ export default function App() {
                     />
                   </div>
 
-                  <div style={{ marginBottom: "20px" }}>
+                  <div style={{ marginBottom: "18px" }}>
                     <label style={labelStyle}>비밀번호</label>
                     <input
                       type="password"
@@ -2450,13 +2921,13 @@ export default function App() {
                   {loginMessage && (
                     <div
                       style={{
-                        padding: "12px 14px",
-                        borderRadius: "12px",
-                        backgroundColor: "#FDECEC",
-                        color: "#C92A2A",
+                        padding: "11px 13px",
+                        borderRadius: "8px",
+                        backgroundColor: "#FEF2F2",
+                        color: "#DC2626",
                         fontSize: "13px",
                         fontWeight: 600,
-                        marginBottom: "18px",
+                        marginBottom: "16px",
                         lineHeight: 1.5,
                       }}
                     >
@@ -2466,17 +2937,16 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="magic-btn"
+                    className="clean-btn"
                     style={{
                       width: "100%",
-                      padding: "14px",
-                      fontSize: "15px",
+                      padding: "13px",
+                      fontSize: "14.5px",
                       fontWeight: 700,
-                      background:
-                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      backgroundColor: "#111827",
                       color: "#FFFFFF",
                       border: "none",
-                      borderRadius: "999px",
+                      borderRadius: "8px",
                       cursor: "pointer",
                     }}
                   >
@@ -2487,25 +2957,25 @@ export default function App() {
                 <div
                   style={{
                     marginTop: "16px",
-                    padding: "11px 14px",
-                    borderRadius: "12px",
-                    backgroundColor: "#EEF4FF",
+                    padding: "10px 12px",
+                    borderRadius: "8px",
+                    backgroundColor: "#F3F4F6",
                     fontSize: "12px",
-                    color: "#3F5494",
+                    color: "#4B5563",
                     lineHeight: 1.5,
                   }}
                 >
                   체험용 계정: 아이디 <strong>daybreak</strong> / 비밀번호{" "}
-                  <strong>1234</strong> (또는 위 &apos;부원 회원가입&apos;에서 직접 가입 가능)
+                  <strong>1234</strong>
                 </div>
               </>
             ) : (
               <>
                 <h1
                   style={{
-                    fontSize: isMobile ? "23px" : "26px",
+                    fontSize: isMobile ? "22px" : "24px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: "0 0 8px",
                   }}
                 >
@@ -2514,7 +2984,7 @@ export default function App() {
                 <p
                   style={{
                     fontSize: "13.5px",
-                    color: "#3F5494",
+                    color: "#4B5563",
                     margin: "0 0 22px",
                     lineHeight: 1.5,
                   }}
@@ -2556,13 +3026,19 @@ export default function App() {
                         }
                         style={inputStyle}
                       >
-                        {["32기", "33기", "34기", "35기", "36기", "37기", "38기"].map(
-                          (g) => (
-                            <option key={g} value={g}>
-                              {g}
-                            </option>
-                          )
-                        )}
+                        {[
+                          "32기",
+                          "33기",
+                          "34기",
+                          "35기",
+                          "36기",
+                          "37기",
+                          "38기",
+                        ].map((g) => (
+                          <option key={g} value={g}>
+                            {g}
+                          </option>
+                        ))}
                       </select>
                     </div>
                   </div>
@@ -2584,7 +3060,7 @@ export default function App() {
                     />
                   </div>
 
-                  <div style={{ marginBottom: "20px" }}>
+                  <div style={{ marginBottom: "18px" }}>
                     <label style={labelStyle}>비밀번호</label>
                     <input
                       type="password"
@@ -2604,13 +3080,13 @@ export default function App() {
                   {loginMessage && (
                     <div
                       style={{
-                        padding: "12px 14px",
-                        borderRadius: "12px",
-                        backgroundColor: "#FDECEC",
-                        color: "#C92A2A",
+                        padding: "11px 13px",
+                        borderRadius: "8px",
+                        backgroundColor: "#FEF2F2",
+                        color: "#DC2626",
                         fontSize: "13px",
                         fontWeight: 600,
-                        marginBottom: "18px",
+                        marginBottom: "16px",
                       }}
                     >
                       {loginMessage}
@@ -2619,17 +3095,16 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="magic-btn"
+                    className="clean-btn"
                     style={{
                       width: "100%",
-                      padding: "14px",
-                      fontSize: "15px",
+                      padding: "13px",
+                      fontSize: "14.5px",
                       fontWeight: 700,
-                      background:
-                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      backgroundColor: "#111827",
                       color: "#FFFFFF",
                       border: "none",
-                      borderRadius: "999px",
+                      borderRadius: "8px",
                       cursor: "pointer",
                     }}
                   >
@@ -2641,14 +3116,14 @@ export default function App() {
 
             <div
               style={{
-                marginTop: "22px",
-                paddingTop: "16px",
-                borderTop: "1px solid #DCE5F8",
+                marginTop: "20px",
+                paddingTop: "14px",
+                borderTop: "1px solid #E5E7EB",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
                 fontSize: "13px",
-                color: "#4F65A3",
+                color: "#6B7280",
               }}
             >
               <span>새벽소리 신입 모집 지원은?</span>
@@ -2658,7 +3133,7 @@ export default function App() {
                 style={{
                   background: "transparent",
                   border: "none",
-                  color: "#22387A",
+                  color: "#111827",
                   fontWeight: 700,
                   cursor: "pointer",
                   padding: 0,
@@ -2675,40 +3150,37 @@ export default function App() {
       {page === "member" && currentUser && (
         <div
           style={{
-            maxWidth: "1040px",
+            maxWidth: "1020px",
             margin: "0 auto",
-            padding: isMobile ? "28px 18px 80px" : "48px 36px 110px",
-            animation: "heroRise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both",
+            padding: isMobile ? "28px 18px 80px" : "48px 32px 100px",
           }}
         >
           {/* 상단 회원 환영 배너 */}
           <div
             style={{
-              background:
-                "linear-gradient(135deg, #162B6E 0%, #273B8C 52%, #4F389E 100%)",
+              backgroundColor: "#111827",
               color: "#FFFFFF",
-              borderRadius: isMobile ? "22px" : "28px",
-              padding: isMobile ? "24px 20px" : "34px 40px",
-              marginBottom: "22px",
+              borderRadius: "16px",
+              padding: isMobile ? "24px 20px" : "32px 36px",
+              marginBottom: "20px",
               display: "flex",
               flexDirection: isMobile ? "column" : "row",
               justifyContent: "space-between",
               alignItems: isMobile ? "flex-start" : "center",
               gap: "16px",
-              boxShadow: "0 16px 36px rgba(22, 43, 110, 0.22)",
             }}
           >
             <div>
               <div
                 style={{
                   display: "inline-block",
-                  padding: "5px 12px",
-                  borderRadius: "999px",
-                  backgroundColor: "rgba(255, 255, 255, 0.16)",
+                  padding: "4px 10px",
+                  borderRadius: "6px",
+                  backgroundColor: "rgba(255, 255, 255, 0.12)",
                   fontSize: "11px",
-                  fontWeight: 800,
+                  fontWeight: 700,
                   letterSpacing: "0.06em",
-                  color: "#DCE7FC",
+                  color: "#FDE68A",
                   marginBottom: "10px",
                 }}
               >
@@ -2716,7 +3188,7 @@ export default function App() {
               </div>
               <h1
                 style={{
-                  fontSize: isMobile ? "22px" : "30px",
+                  fontSize: isMobile ? "22px" : "28px",
                   fontWeight: 800,
                   margin: "0 0 6px",
                   color: "#FFFFFF",
@@ -2727,7 +3199,7 @@ export default function App() {
               <p
                 style={{
                   fontSize: "13.5px",
-                  color: "#DCE7FC",
+                  color: "#D1D5DB",
                   margin: 0,
                 }}
               >
@@ -2740,13 +3212,13 @@ export default function App() {
                 type="button"
                 onClick={goHome}
                 style={{
-                  padding: "10px 16px",
+                  padding: "9px 15px",
                   fontSize: "12.5px",
-                  fontWeight: 700,
-                  backgroundColor: "rgba(255, 255, 255, 0.16)",
+                  fontWeight: 600,
+                  backgroundColor: "rgba(255, 255, 255, 0.12)",
                   color: "#FFFFFF",
-                  border: "1px solid rgba(255, 255, 255, 0.25)",
-                  borderRadius: "999px",
+                  border: "1px solid rgba(255, 255, 255, 0.2)",
+                  borderRadius: "8px",
                   cursor: "pointer",
                 }}
               >
@@ -2756,13 +3228,13 @@ export default function App() {
                 type="button"
                 onClick={handleLogout}
                 style={{
-                  padding: "10px 16px",
+                  padding: "9px 15px",
                   fontSize: "12.5px",
                   fontWeight: 700,
                   backgroundColor: "#FFFFFF",
-                  color: "#1B2E68",
+                  color: "#111827",
                   border: "none",
-                  borderRadius: "999px",
+                  borderRadius: "8px",
                   cursor: "pointer",
                 }}
               >
@@ -2776,12 +3248,12 @@ export default function App() {
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(3, 1fr)",
-              gap: "8px",
-              backgroundColor: "rgba(255, 255, 255, 0.9)",
-              padding: "7px",
-              borderRadius: "18px",
-              border: "1px solid #C4D2F2",
-              marginBottom: "24px",
+              gap: "6px",
+              backgroundColor: "#F3F4F6",
+              padding: "6px",
+              borderRadius: "12px",
+              border: "1px solid #E5E7EB",
+              marginBottom: "22px",
             }}
           >
             {[
@@ -2796,17 +3268,14 @@ export default function App() {
                   type="button"
                   onClick={() => setMemberTab(tab.id)}
                   style={{
-                    padding: isMobile ? "11px 8px" : "13px 16px",
-                    fontSize: isMobile ? "12.5px" : "14.5px",
-                    fontWeight: 800,
-                    borderRadius: "13px",
+                    padding: isMobile ? "10px 8px" : "12px 16px",
+                    fontSize: isMobile ? "12.5px" : "14px",
+                    fontWeight: 700,
+                    borderRadius: "9px",
                     border: "none",
                     cursor: "pointer",
-                    background: active
-                      ? "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)"
-                      : "transparent",
-                    color: active ? "#FFFFFF" : "#2C4696",
-                    transition: "all 0.2s ease",
+                    backgroundColor: active ? "#111827" : "transparent",
+                    color: active ? "#FFFFFF" : "#4B5563",
                   }}
                 >
                   {tab.label}
@@ -2818,14 +3287,13 @@ export default function App() {
           {/* ---------- 탭 1: 동아리원 명단 (2026) ---------- */}
           {memberTab === "roster" && (
             <div>
-              {/* 기수 필터 및 검색창 */}
               <div
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: "20px",
-                  padding: isMobile ? "18px 16px" : "22px 26px",
-                  border: "1px solid #C4D2F2",
-                  marginBottom: "22px",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "14px",
+                  padding: isMobile ? "18px 16px" : "22px 24px",
+                  border: "1px solid #E5E7EB",
+                  marginBottom: "20px",
                   display: "flex",
                   flexDirection: "column",
                   gap: "14px",
@@ -2843,9 +3311,9 @@ export default function App() {
                   <div>
                     <h2
                       style={{
-                        fontSize: isMobile ? "19px" : "22px",
+                        fontSize: isMobile ? "19px" : "21px",
                         fontWeight: 800,
-                        color: "#1B2E68",
+                        color: "#111827",
                         margin: 0,
                       }}
                     >
@@ -2854,11 +3322,11 @@ export default function App() {
                     <p
                       style={{
                         fontSize: "12.5px",
-                        color: "#4B619E",
+                        color: "#6B7280",
                         margin: "4px 0 0",
                       }}
                     >
-                      총 {roster.length}명 · 기수별 필터 및 프로필(역할·나이·사진) 수정 가능
+                      총 {roster.length}명 · 기수별 필터 및 프로필 수정 가능
                     </p>
                   </div>
 
@@ -2869,8 +3337,8 @@ export default function App() {
                     onChange={(e) => setRosterSearch(e.target.value)}
                     style={{
                       ...inputStyle,
-                      width: isMobile ? "100%" : "260px",
-                      padding: "10px 14px",
+                      width: isMobile ? "100%" : "250px",
+                      padding: "9px 13px",
                       fontSize: "13px",
                     }}
                   />
@@ -2881,7 +3349,7 @@ export default function App() {
                   style={{
                     display: "flex",
                     flexWrap: "wrap",
-                    gap: "7px",
+                    gap: "6px",
                   }}
                 >
                   {generations.map((gen) => {
@@ -2892,13 +3360,15 @@ export default function App() {
                         type="button"
                         onClick={() => setSelectedGen(gen)}
                         style={{
-                          padding: "6px 13px",
+                          padding: "6px 12px",
                           fontSize: "12.5px",
                           fontWeight: 700,
-                          borderRadius: "999px",
-                          border: isSelected ? "none" : "1px solid #BDD0F5",
-                          backgroundColor: isSelected ? "#1E3A8A" : "#F3F7FF",
-                          color: isSelected ? "#FFFFFF" : "#22387A",
+                          borderRadius: "7px",
+                          border: isSelected
+                            ? "1px solid #111827"
+                            : "1px solid #E5E7EB",
+                          backgroundColor: isSelected ? "#111827" : "#F9FAFB",
+                          color: isSelected ? "#FFFFFF" : "#374151",
                           cursor: "pointer",
                         }}
                       >
@@ -2914,17 +3384,17 @@ export default function App() {
                 style={{
                   display: "flex",
                   flexDirection: "column",
-                  gap: "24px",
+                  gap: "20px",
                 }}
               >
                 {groupedRoster.map((group) => (
                   <div
                     key={group.generation}
                     style={{
-                      backgroundColor: "rgba(255, 255, 255, 0.94)",
-                      borderRadius: "22px",
-                      padding: isMobile ? "20px 16px" : "26px 28px",
-                      border: "1px solid #C4D2F2",
+                      backgroundColor: "#FFFFFF",
+                      borderRadius: "14px",
+                      padding: isMobile ? "18px 16px" : "24px 26px",
+                      border: "1px solid #E5E7EB",
                     }}
                   >
                     <div
@@ -2934,15 +3404,14 @@ export default function App() {
                         gap: "10px",
                         marginBottom: "16px",
                         paddingBottom: "12px",
-                        borderBottom: "1px solid #DCE5F8",
+                        borderBottom: "1px solid #F3F4F6",
                       }}
                     >
                       <span
                         style={{
-                          padding: "5px 13px",
-                          borderRadius: "999px",
-                          background:
-                            "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                          padding: "4px 11px",
+                          borderRadius: "6px",
+                          backgroundColor: "#111827",
                           color: "#FFFFFF",
                           fontSize: "13px",
                           fontWeight: 800,
@@ -2953,8 +3422,8 @@ export default function App() {
                       <span
                         style={{
                           fontSize: "13px",
-                          fontWeight: 700,
-                          color: "#4B619E",
+                          fontWeight: 600,
+                          color: "#6B7280",
                         }}
                       >
                         {group.members.length}명
@@ -2979,12 +3448,12 @@ export default function App() {
                         return (
                           <div
                             key={member.id}
-                            className="magic-card"
+                            className="clean-card"
                             style={{
-                              backgroundColor: "#F6F9FF",
-                              borderRadius: "16px",
-                              padding: "16px",
-                              border: "1px solid #D3E0FA",
+                              backgroundColor: "#FAF9F6",
+                              borderRadius: "12px",
+                              padding: "15px",
+                              border: "1px solid #E5E7EB",
                               display: "flex",
                               flexDirection: "column",
                               justifyContent: "space-between",
@@ -2998,33 +3467,31 @@ export default function App() {
                                 gap: "12px",
                               }}
                             >
-                              {/* 프로필 사진 또는 이니셜 아바타 */}
                               {member.photoUrl ? (
                                 <img
                                   src={member.photoUrl}
                                   alt={member.name}
                                   style={{
-                                    width: "46px",
-                                    height: "46px",
+                                    width: "44px",
+                                    height: "44px",
                                     borderRadius: "999px",
                                     objectFit: "cover",
-                                    border: "2px solid #BDD0F5",
+                                    border: "1px solid #D1D5DB",
                                     flexShrink: 0,
                                   }}
                                 />
                               ) : (
                                 <div
                                   style={{
-                                    width: "46px",
-                                    height: "46px",
+                                    width: "44px",
+                                    height: "44px",
                                     borderRadius: "999px",
-                                    background:
-                                      "linear-gradient(135deg, #27449C 0%, #5B43B8 100%)",
+                                    backgroundColor: "#1F2937",
                                     color: "#FFFFFF",
                                     display: "flex",
                                     alignItems: "center",
                                     justifyContent: "center",
-                                    fontSize: "16px",
+                                    fontSize: "15px",
                                     fontWeight: 800,
                                     flexShrink: 0,
                                   }}
@@ -3034,20 +3501,19 @@ export default function App() {
                               )}
 
                               <div style={{ flex: 1, minWidth: 0 }}>
-                                {/* 이름 + 옆에 작은 글씨 포지션 */}
                                 <div
                                   style={{
                                     display: "flex",
                                     alignItems: "baseline",
                                     flexWrap: "wrap",
-                                    gap: "5px",
+                                    gap: "6px",
                                   }}
                                 >
                                   <span
                                     style={{
                                       fontSize: "16px",
                                       fontWeight: 800,
-                                      color: "#1B2E68",
+                                      color: "#111827",
                                     }}
                                   >
                                     {member.name}
@@ -3058,10 +3524,10 @@ export default function App() {
                                       style={{
                                         fontSize: "11px",
                                         fontWeight: 700,
-                                        color: "#3B549E",
-                                        backgroundColor: "#E1EBFC",
+                                        color: "#374151",
+                                        backgroundColor: "#E5E7EB",
                                         padding: "2px 7px",
-                                        borderRadius: "999px",
+                                        borderRadius: "5px",
                                       }}
                                     >
                                       {member.position}
@@ -3069,11 +3535,10 @@ export default function App() {
                                   )}
                                 </div>
 
-                                {/* 기수 · 역할 · 나이 */}
                                 <div
                                   style={{
                                     fontSize: "12px",
-                                    color: "#4B619E",
+                                    color: "#6B7280",
                                     marginTop: "4px",
                                   }}
                                 >
@@ -3083,32 +3548,31 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* 상태 배지 및 수정 버튼 */}
                             <div
                               style={{
                                 display: "flex",
                                 justifyContent: "space-between",
                                 alignItems: "center",
                                 paddingTop: "8px",
-                                borderTop: "1px dashed #D4E0FA",
+                                borderTop: "1px solid #E5E7EB",
                               }}
                             >
                               <span
                                 style={{
                                   fontSize: "11px",
-                                  fontWeight: 800,
-                                  padding: "3px 9px",
-                                  borderRadius: "999px",
+                                  fontWeight: 700,
+                                  padding: "3px 8px",
+                                  borderRadius: "5px",
                                   backgroundColor: isMilitary
-                                    ? "#E8F5E9"
+                                    ? "#ECFDF5"
                                     : isLeaveOrSenior
-                                    ? "#FFF4E5"
-                                    : "#DCE7FC",
+                                    ? "#FEF3C7"
+                                    : "#F3F4F6",
                                   color: isMilitary
-                                    ? "#2E7D32"
+                                    ? "#047857"
                                     : isLeaveOrSenior
-                                    ? "#B25E09"
-                                    : "#1E3A8A",
+                                    ? "#92400E"
+                                    : "#1F2937",
                                 }}
                               >
                                 {member.status}
@@ -3125,8 +3589,8 @@ export default function App() {
                                   background: "transparent",
                                   border: "none",
                                   fontSize: "11.5px",
-                                  fontWeight: 700,
-                                  color: "#5E73AD",
+                                  fontWeight: 600,
+                                  color: "#6B7280",
                                   cursor: "pointer",
                                   padding: 0,
                                 }}
@@ -3135,13 +3599,12 @@ export default function App() {
                               </button>
                             </div>
 
-                            {/* 인라인 프로필 수정 폼 */}
                             {isEditing && (
                               <div
                                 style={{
-                                  marginTop: "6px",
+                                  marginTop: "4px",
                                   paddingTop: "10px",
-                                  borderTop: "1px solid #C4D2F2",
+                                  borderTop: "1px solid #E5E7EB",
                                   display: "flex",
                                   flexDirection: "column",
                                   gap: "8px",
@@ -3202,10 +3665,10 @@ export default function App() {
                                     padding: "8px",
                                     fontSize: "12px",
                                     fontWeight: 700,
-                                    backgroundColor: "#1E3A8A",
+                                    backgroundColor: "#111827",
                                     color: "#FFFFFF",
                                     border: "none",
-                                    borderRadius: "10px",
+                                    borderRadius: "7px",
                                     cursor: "pointer",
                                   }}
                                 >
@@ -3229,22 +3692,22 @@ export default function App() {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "20px",
+                gap: "18px",
               }}
             >
               <div
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: "22px",
-                  padding: isMobile ? "22px 18px" : "30px 32px",
-                  border: "1px solid #C4D2F2",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "14px",
+                  padding: isMobile ? "20px 18px" : "28px 30px",
+                  border: "1px solid #E5E7EB",
                 }}
               >
                 <h2
                   style={{
-                    fontSize: isMobile ? "20px" : "24px",
+                    fontSize: isMobile ? "19px" : "22px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: "0 0 18px",
                   }}
                 >
@@ -3261,12 +3724,12 @@ export default function App() {
                   {officialSchedules.map((sched) => (
                     <div
                       key={sched.id}
-                      className="magic-card"
+                      className="clean-card"
                       style={{
-                        backgroundColor: "#F5F8FF",
-                        borderRadius: "16px",
-                        padding: "18px 20px",
-                        border: "1px solid #D3E0FA",
+                        backgroundColor: "#FAF9F6",
+                        borderRadius: "12px",
+                        padding: "16px 20px",
+                        border: "1px solid #E5E7EB",
                         display: "flex",
                         flexDirection: isMobile ? "column" : "row",
                         justifyContent: "space-between",
@@ -3286,9 +3749,9 @@ export default function App() {
                         >
                           <span
                             style={{
-                              padding: "4px 10px",
-                              borderRadius: "999px",
-                              backgroundColor: "#1E3A8A",
+                              padding: "3px 9px",
+                              borderRadius: "5px",
+                              backgroundColor: "#111827",
                               color: "#FFFFFF",
                               fontSize: "11.5px",
                               fontWeight: 700,
@@ -3298,10 +3761,10 @@ export default function App() {
                           </span>
                           <span
                             style={{
-                              padding: "4px 9px",
-                              borderRadius: "999px",
-                              backgroundColor: "#DCE7FC",
-                              color: "#22387A",
+                              padding: "3px 8px",
+                              borderRadius: "5px",
+                              backgroundColor: "#FEF3C7",
+                              color: "#92400E",
                               fontSize: "11px",
                               fontWeight: 700,
                             }}
@@ -3311,9 +3774,9 @@ export default function App() {
                         </div>
                         <div
                           style={{
-                            fontSize: "17px",
+                            fontSize: "16.5px",
                             fontWeight: 800,
-                            color: "#1B2E68",
+                            color: "#111827",
                             marginBottom: "4px",
                           }}
                         >
@@ -3322,7 +3785,7 @@ export default function App() {
                         <div
                           style={{
                             fontSize: "13px",
-                            color: "#3F5494",
+                            color: "#4B5563",
                           }}
                         >
                           {sched.detail}
@@ -3332,12 +3795,12 @@ export default function App() {
                       <div
                         style={{
                           fontSize: "12.5px",
-                          fontWeight: 700,
-                          color: "#2C4696",
+                          fontWeight: 600,
+                          color: "#374151",
                           backgroundColor: "#FFFFFF",
                           padding: "7px 12px",
-                          borderRadius: "10px",
-                          border: "1px solid #C4D2F2",
+                          borderRadius: "8px",
+                          border: "1px solid #E5E7EB",
                           whiteSpace: "nowrap",
                         }}
                       >
@@ -3348,21 +3811,20 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 새 공식일정 등록 */}
               <form
                 onSubmit={handleAddSchedule}
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: "22px",
-                  padding: isMobile ? "22px 18px" : "28px 32px",
-                  border: "1px solid #C4D2F2",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "14px",
+                  padding: isMobile ? "20px 18px" : "26px 30px",
+                  border: "1px solid #E5E7EB",
                 }}
               >
                 <h3
                   style={{
-                    fontSize: "17px",
+                    fontSize: "16px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: "0 0 14px",
                   }}
                 >
@@ -3372,8 +3834,8 @@ export default function App() {
                   style={{
                     display: "grid",
                     gridTemplateColumns: isMobile ? "1fr" : "1fr 1.5fr 1fr",
-                    gap: "12px",
-                    marginBottom: "12px",
+                    gap: "10px",
+                    marginBottom: "10px",
                   }}
                 >
                   <input
@@ -3410,7 +3872,7 @@ export default function App() {
                   style={{
                     display: "flex",
                     flexDirection: isMobile ? "column" : "row",
-                    gap: "12px",
+                    gap: "10px",
                   }}
                 >
                   <input
@@ -3424,16 +3886,15 @@ export default function App() {
                   />
                   <button
                     type="submit"
-                    className="magic-btn"
+                    className="clean-btn"
                     style={{
-                      padding: "13px 22px",
+                      padding: "12px 20px",
                       fontSize: "13.5px",
                       fontWeight: 700,
-                      background:
-                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      backgroundColor: "#111827",
                       color: "#FFFFFF",
                       border: "none",
-                      borderRadius: "14px",
+                      borderRadius: "8px",
                       cursor: "pointer",
                       whiteSpace: "nowrap",
                     }}
@@ -3451,22 +3912,22 @@ export default function App() {
               style={{
                 display: "flex",
                 flexDirection: "column",
-                gap: "20px",
+                gap: "18px",
               }}
             >
               <div
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: "22px",
-                  padding: isMobile ? "22px 18px" : "30px 32px",
-                  border: "1px solid #C4D2F2",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "14px",
+                  padding: isMobile ? "20px 18px" : "28px 30px",
+                  border: "1px solid #E5E7EB",
                 }}
               >
                 <h2
                   style={{
-                    fontSize: isMobile ? "20px" : "24px",
+                    fontSize: isMobile ? "19px" : "22px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: "0 0 18px",
                   }}
                 >
@@ -3477,20 +3938,20 @@ export default function App() {
                   style={{
                     display: "flex",
                     flexDirection: "column",
-                    gap: "14px",
+                    gap: "12px",
                   }}
                 >
                   {notices.map((notice) => (
                     <div
                       key={notice.id}
-                      className="magic-card"
+                      className="clean-card"
                       style={{
-                        backgroundColor: "#F5F8FF",
-                        borderRadius: "16px",
-                        padding: "20px 22px",
+                        backgroundColor: "#FAF9F6",
+                        borderRadius: "12px",
+                        padding: "18px 20px",
                         border: notice.pinned
-                          ? "1.5px solid #4C389E"
-                          : "1px solid #D3E0FA",
+                          ? "1.5px solid #D97706"
+                          : "1px solid #E5E7EB",
                       }}
                     >
                       <div
@@ -3513,12 +3974,12 @@ export default function App() {
                           {notice.pinned && (
                             <span
                               style={{
-                                padding: "3px 9px",
-                                borderRadius: "999px",
-                                backgroundColor: "#4C389E",
+                                padding: "2px 8px",
+                                borderRadius: "5px",
+                                backgroundColor: "#D97706",
                                 color: "#FFFFFF",
                                 fontSize: "11px",
-                                fontWeight: 800,
+                                fontWeight: 700,
                               }}
                             >
                               중요 공지
@@ -3526,9 +3987,9 @@ export default function App() {
                           )}
                           <h3
                             style={{
-                              fontSize: "16.5px",
+                              fontSize: "16px",
                               fontWeight: 800,
-                              color: "#1B2E68",
+                              color: "#111827",
                               margin: 0,
                             }}
                           >
@@ -3539,7 +4000,7 @@ export default function App() {
                         <span
                           style={{
                             fontSize: "12px",
-                            color: "#5E73AD",
+                            color: "#6B7280",
                           }}
                         >
                           {notice.author} · {notice.date}
@@ -3550,7 +4011,7 @@ export default function App() {
                         style={{
                           margin: 0,
                           fontSize: "14px",
-                          color: "#2C4285",
+                          color: "#374151",
                           lineHeight: 1.65,
                           wordBreak: "keep-all",
                         }}
@@ -3562,27 +4023,26 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 새 공지사항 작성 */}
               <form
                 onSubmit={handleAddNotice}
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: "22px",
-                  padding: isMobile ? "22px 18px" : "28px 32px",
-                  border: "1px solid #C4D2F2",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "14px",
+                  padding: isMobile ? "20px 18px" : "26px 30px",
+                  border: "1px solid #E5E7EB",
                 }}
               >
                 <h3
                   style={{
-                    fontSize: "17px",
+                    fontSize: "16px",
                     fontWeight: 800,
-                    color: "#1B2E68",
+                    color: "#111827",
                     margin: "0 0 14px",
                   }}
                 >
                   + 새 공지사항 작성하기
                 </h3>
-                <div style={{ marginBottom: "12px" }}>
+                <div style={{ marginBottom: "10px" }}>
                   <input
                     type="text"
                     required
@@ -3594,7 +4054,7 @@ export default function App() {
                     style={inputStyle}
                   />
                 </div>
-                <div style={{ marginBottom: "14px" }}>
+                <div style={{ marginBottom: "12px" }}>
                   <textarea
                     required
                     rows={3}
@@ -3609,16 +4069,15 @@ export default function App() {
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
                   <button
                     type="submit"
-                    className="magic-btn"
+                    className="clean-btn"
                     style={{
-                      padding: "12px 24px",
+                      padding: "11px 22px",
                       fontSize: "13.5px",
                       fontWeight: 700,
-                      background:
-                        "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                      backgroundColor: "#111827",
                       color: "#FFFFFF",
                       border: "none",
-                      borderRadius: "999px",
+                      borderRadius: "8px",
                       cursor: "pointer",
                     }}
                   >
@@ -3642,16 +4101,14 @@ export default function App() {
                 right: "28px",
                 top: "50%",
                 transform: "translateY(-50%)",
-                zIndex: 50,
+                zIndex: 35,
                 display: "flex",
                 flexDirection: "column",
-                gap: "14px",
-                padding: "18px 16px",
-                backgroundColor: "rgba(255, 255, 255, 0.9)",
-                backdropFilter: "blur(12px)",
-                borderRadius: "20px",
-                border: "1px solid #C4D2F2",
-                boxShadow: "0 8px 24px rgba(27, 46, 102, 0.1)",
+                gap: "12px",
+                padding: "14px 14px",
+                backgroundColor: "#FFFFFF",
+                borderRadius: "12px",
+                border: "1px solid #E5E7EB",
               }}
             >
               {NAV_ITEMS.map((item) => {
@@ -3665,25 +4122,23 @@ export default function App() {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "flex-end",
-                      gap: "10px",
+                      gap: "8px",
                       background: "transparent",
                       border: "none",
                       cursor: "pointer",
-                      padding: "4px 2px",
-                      fontSize: isActive ? "15px" : "13px",
+                      padding: "3px 2px",
+                      fontSize: isActive ? "13.5px" : "12.5px",
                       fontWeight: isActive ? 800 : 500,
-                      color: isActive ? "#1B2E68" : "#6B80B8",
-                      transition: "all 0.25s ease",
+                      color: isActive ? "#111827" : "#9CA3AF",
                     }}
                   >
                     <span>{item.label}</span>
                     <span
                       style={{
-                        width: isActive ? "10px" : "6px",
-                        height: isActive ? "10px" : "6px",
+                        width: "6px",
+                        height: "6px",
                         borderRadius: "999px",
-                        backgroundColor: isActive ? "#4C389E" : "#B0C4EA",
-                        transition: "all 0.25s ease",
+                        backgroundColor: isActive ? "#D97706" : "#D1D5DB",
                       }}
                     />
                   </button>
@@ -3692,387 +4147,109 @@ export default function App() {
             </aside>
           )}
 
-          {/* 첫 화면 히어로 섹션 */}
+          {/* 첫 화면 히어로 섹션 (움직이는 기타/마이크 애니메이션 제거, 담백한 레이아웃) */}
           <div
             id="top"
-            onMouseMove={handleHeroMouseMove}
-            onMouseLeave={() => setMouseOffset({ x: 0, y: 0 })}
             style={{
-              maxWidth: "1040px",
+              maxWidth: "1020px",
               margin: "0 auto",
-              padding: isMobile ? "36px 20px 36px" : "72px 96px 56px 48px",
-              position: "relative",
+              padding: isMobile ? "36px 20px 32px" : "68px 88px 48px 48px",
             }}
           >
-            <div
-              style={{
-                position: "absolute",
-                top: isMobile ? "10px" : "16px",
-                right: isMobile ? "-40px" : "100px",
-                width: isMobile ? "240px" : "360px",
-                height: isMobile ? "240px" : "360px",
-                borderRadius: "999px",
-                background:
-                  "radial-gradient(circle, rgba(37, 99, 235, 0.28) 0%, rgba(94, 61, 184, 0.14) 50%, rgba(227, 236, 252, 0) 72%)",
-                pointerEvents: "none",
-                animation: "pulseGlow 5s ease-in-out infinite",
-              }}
-            />
-
-            {!isMobile && (
-              <div
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  top: "44px",
-                  right: "120px",
-                  zIndex: 10,
-                  pointerEvents: "none",
-                  transform: `translate(${mouseOffset.x * -1.1}px, ${
-                    mouseOffset.y * -1.1
-                  }px)`,
-                  transition: "transform 0.2s ease-out",
-                }}
-              >
-                <div
-                  style={{
-                    animation:
-                      "gearLaunchRight 1.1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both, floatGuitar 4.4s ease-in-out 1.25s infinite",
-                    background: "rgba(255, 255, 255, 0.92)",
-                    backdropFilter: "blur(8px)",
-                    border: "1px solid #BDD0F5",
-                    borderRadius: "28px",
-                    padding: "18px 22px",
-                    boxShadow: "0 18px 36px rgba(27, 46, 102, 0.15)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                  }}
-                >
-                  <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-                    <path
-                      d="M49 9L55 15M44 14L50 20M36 22L48 10L54 16L42 28"
-                      stroke="#1E3A8A"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M28 24C23 23 18 26 16 31C14 35 10 37 8 42C6 48 11 56 19 57C26 58 31 53 33 49C36 45 41 44 43 39C45 34 42 29 37 27L28 24Z"
-                      fill="#ADC5F5"
-                      stroke="#1E3A8A"
-                      strokeWidth="3"
-                    />
-                    <circle cx="24" cy="41" r="4.5" fill="#1E3A8A" />
-                    <path
-                      d="M16 48L21 53"
-                      stroke="#1E3A8A"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 800,
-                        color: "#2C4696",
-                        letterSpacing: "0.06em",
-                      }}
-                    >
-                      LIVE SOUND
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "14px",
-                        fontWeight: 800,
-                        color: "#1B2E68",
-                      }}
-                    >
-                      BAND & SESSION
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {!isMobile && (
-              <div
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  top: "178px",
-                  right: "225px",
-                  zIndex: 12,
-                  pointerEvents: "none",
-                  transform: `translate(${mouseOffset.x * 1.2}px, ${
-                    mouseOffset.y * 1.2
-                  }px)`,
-                  transition: "transform 0.2s ease-out",
-                }}
-              >
-                <div
-                  style={{
-                    animation:
-                      "gearLaunchLeft 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.32s both, floatMic 4.8s ease-in-out 1.45s infinite",
-                    background:
-                      "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
-                    color: "#FFFFFF",
-                    borderRadius: "24px",
-                    padding: "16px 20px",
-                    boxShadow: "0 18px 36px rgba(34, 62, 145, 0.28)",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                  }}
-                >
-                  <svg width="42" height="42" viewBox="0 0 64 64" fill="none">
-                    <rect
-                      x="24"
-                      y="10"
-                      width="16"
-                      height="26"
-                      rx="8"
-                      fill="#DCE7FC"
-                      stroke="#FFFFFF"
-                      strokeWidth="2.5"
-                    />
-                    <path
-                      d="M17 28C17 36.2843 23.7157 43 32 43C40.2843 43 47 36.2843 47 28"
-                      stroke="#FFFFFF"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                    />
-                    <path
-                      d="M32 43V54M23 54H41"
-                      stroke="#FFFFFF"
-                      strokeWidth="3.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: "12px",
-                        fontWeight: 800,
-                        marginBottom: "6px",
-                      }}
-                    >
-                      VOCAL ON STAGE
-                    </div>
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "flex-end",
-                        gap: "4px",
-                        height: "14px",
-                      }}
-                    >
-                      {[0, 0.15, 0.3, 0.1, 0.25].map((delay, i) => (
-                        <span
-                          key={i}
-                          style={{
-                            width: "4px",
-                            height: "12px",
-                            borderRadius: "999px",
-                            backgroundColor: "#DCE7FC",
-                            animation: `soundWave 0.9s ease-in-out ${delay}s infinite`,
-                          }}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-
             <span
               style={{
                 display: "inline-block",
-                padding: "6px 14px",
-                fontSize: "11px",
+                padding: "5px 11px",
+                fontSize: "11.5px",
                 fontWeight: 700,
-                letterSpacing: "0.08em",
-                backgroundColor: "#D4E0FA",
-                color: "#22387A",
-                borderRadius: "999px",
-                animation:
-                  "heroRise 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both",
+                letterSpacing: "0.05em",
+                backgroundColor: "#FEF3C7",
+                color: "#92400E",
+                borderRadius: "6px",
               }}
             >
-              2027 NEW MEMBER RECRUITING
+              CHOSUN UNIV. IT CONVERGENCE BAND · SINCE 1988
             </span>
 
             <h1
               style={{
-                fontSize: isMobile ? "34px" : "52px",
-                lineHeight: 1.22,
+                fontSize: isMobile ? "32px" : "48px",
+                lineHeight: 1.24,
                 fontWeight: 800,
-                margin: "18px 0 16px",
-                letterSpacing: "-0.02em",
-                color: "#1B2E68",
-                position: "relative",
-                zIndex: 5,
+                margin: "16px 0 14px",
+                letterSpacing: "-0.025em",
+                color: "#111827",
                 wordBreak: "keep-all",
-                animation:
-                  "heroRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.16s both",
               }}
             >
-              새벽소리에 오신걸 환영합니다.
+              새벽소리에 오신 걸 환영합니다.
             </h1>
 
             <p
               style={{
-                fontSize: isMobile ? "16px" : "19px",
+                fontSize: isMobile ? "15.5px" : "18px",
                 fontWeight: 500,
-                color: "#324A8F",
+                color: "#4B5563",
                 marginBottom: "28px",
-                animation:
-                  "heroRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.26s both",
+                lineHeight: 1.6,
+                wordBreak: "keep-all",
               }}
             >
-              좋아하는 마음이 활동이 되는 곳
+              좋아하는 마음이 무대와 음악이 되는 곳, IT융합대학 밴드 동아리 새벽소리입니다.
             </p>
-
-            {isMobile && (
-              <div
-                style={{
-                  display: "flex",
-                  gap: "10px",
-                  marginBottom: "24px",
-                  animation:
-                    "heroRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both",
-                }}
-              >
-                <div
-                  style={{
-                    flex: 1,
-                    backgroundColor: "rgba(255, 255, 255, 0.92)",
-                    border: "1px solid #BDD0F5",
-                    borderRadius: "16px",
-                    padding: "10px 14px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                  }}
-                >
-                  <span style={{ fontSize: "18px" }}>🎸</span>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: "10px",
-                        fontWeight: 800,
-                        color: "#2C4696",
-                      }}
-                    >
-                      LIVE SOUND
-                    </div>
-                    <div
-                      style={{
-                        fontSize: "12px",
-                        fontWeight: 800,
-                        color: "#1B2E68",
-                      }}
-                    >
-                      BAND & SESSION
-                    </div>
-                  </div>
-                </div>
-                <div
-                  style={{
-                    flex: 1,
-                    background:
-                      "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
-                    color: "#FFFFFF",
-                    borderRadius: "16px",
-                    padding: "10px 14px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                  }}
-                >
-                  <span style={{ fontSize: "18px" }}>🎤</span>
-                  <div>
-                    <div
-                      style={{
-                        fontSize: "10px",
-                        fontWeight: 800,
-                        color: "#DCE7FC",
-                      }}
-                    >
-                      ON STAGE
-                    </div>
-                    <div style={{ fontSize: "12px", fontWeight: 800 }}>
-                      VOCAL LIVE
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
 
             <div
               style={{
                 display: "flex",
                 flexWrap: "wrap",
                 gap: "10px",
-                marginBottom: isMobile ? "32px" : "48px",
-                animation:
-                  "heroRise 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.36s both",
+                marginBottom: isMobile ? "32px" : "44px",
               }}
             >
               <button
                 type="button"
                 onClick={openApply}
-                className="magic-btn"
+                className="clean-btn"
                 style={{
                   flex: isMobile ? "1 1 auto" : "none",
-                  padding: isMobile ? "13px 20px" : "14px 24px",
-                  fontSize: isMobile ? "14px" : "15px",
+                  padding: isMobile ? "12px 18px" : "13px 22px",
+                  fontSize: "14.5px",
                   fontWeight: 700,
-                  background:
-                    "linear-gradient(135deg, #1E3A8A 0%, #4C389E 100%)",
+                  backgroundColor: "#111827",
                   color: "#FFFFFF",
                   border: "none",
-                  borderRadius: "999px",
+                  borderRadius: "8px",
                   cursor: "pointer",
                 }}
               >
-                우리와 함께하기 →
+                신입 부원 지원하기 →
               </button>
               <button
                 type="button"
-                onClick={openRule}
-                className="magic-btn"
+                onClick={openSongs}
+                className="clean-btn"
                 style={{
                   flex: isMobile ? "1 1 auto" : "none",
-                  padding: isMobile ? "13px 20px" : "14px 24px",
-                  fontSize: isMobile ? "14px" : "15px",
+                  padding: isMobile ? "12px 18px" : "13px 22px",
+                  fontSize: "14.5px",
                   fontWeight: 700,
-                  backgroundColor: "rgba(255, 255, 255, 0.92)",
-                  color: "#22387A",
-                  border: "1px solid #B5C8EE",
-                  borderRadius: "999px",
+                  backgroundColor: "#FFFFFF",
+                  color: "#111827",
+                  border: "1px solid #D1D5DB",
+                  borderRadius: "8px",
                   cursor: "pointer",
                 }}
               >
-                동아리 RULE 보기
+                정기공연 노래 추천하기
               </button>
             </div>
 
             <div
               style={{
                 width: "100%",
-                borderRadius: isMobile ? "20px" : "24px",
+                borderRadius: "14px",
                 overflow: "hidden",
-                border: "1px solid #C4D2F2",
-                boxShadow: "0 16px 38px rgba(27, 46, 102, 0.15)",
-                animation:
-                  "heroRise 0.95s cubic-bezier(0.22, 1, 0.36, 1) 0.45s both",
-                transform: isMobile
-                  ? "none"
-                  : `perspective(1000px) rotateY(${
-                      mouseOffset.x * 0.12
-                    }deg) rotateX(${mouseOffset.y * -0.12}deg)`,
-                transition: "transform 0.25s ease-out",
+                border: "1px solid #E5E7EB",
               }}
             >
               <img
@@ -4080,7 +4257,7 @@ export default function App() {
                 alt="새벽소리 대표 사진"
                 style={{
                   width: "100%",
-                  height: isMobile ? "240px" : "420px",
+                  height: isMobile ? "230px" : "420px",
                   objectFit: "cover",
                   display: "block",
                 }}
@@ -4091,43 +4268,40 @@ export default function App() {
           {/* 본문 스크롤 섹션들 */}
           <main
             style={{
-              maxWidth: "1040px",
+              maxWidth: "1020px",
               margin: "0 auto",
-              padding: isMobile ? "12px 20px 64px" : "24px 96px 80px 48px",
+              padding: isMobile ? "12px 20px 64px" : "20px 88px 80px 48px",
               display: "flex",
               flexDirection: "column",
-              gap: isMobile ? "36px" : "72px",
+              gap: isMobile ? "32px" : "56px",
             }}
           >
             {/* 1. 소개 섹션 */}
             <RevealSection id="intro">
               <div
-                className="magic-card"
                 style={{
-                  background:
-                    "linear-gradient(135deg, #162B6E 0%, #273B8C 52%, #4F389E 100%)",
+                  backgroundColor: "#111827",
                   color: "#FFFFFF",
-                  borderRadius: isMobile ? "22px" : "28px",
-                  padding: isMobile ? "32px 24px" : "56px 48px",
-                  boxShadow: "0 18px 40px rgba(22, 43, 110, 0.24)",
+                  borderRadius: "16px",
+                  padding: isMobile ? "30px 22px" : "48px 44px",
                 }}
               >
                 <p
                   style={{
                     fontSize: "12px",
                     fontWeight: 700,
-                    letterSpacing: "0.1em",
-                    color: "#BED0FA",
-                    marginBottom: "12px",
+                    letterSpacing: "0.08em",
+                    color: "#FDE68A",
+                    marginBottom: "10px",
                   }}
                 >
                   ABOUT US
                 </p>
                 <h2
                   style={{
-                    fontSize: isMobile ? "26px" : "38px",
+                    fontSize: isMobile ? "24px" : "34px",
                     fontWeight: 800,
-                    lineHeight: 1.32,
+                    lineHeight: 1.35,
                     marginBottom: "14px",
                     color: "#FFFFFF",
                     wordBreak: "keep-all",
@@ -4139,28 +4313,28 @@ export default function App() {
                 </h2>
                 <p
                   style={{
-                    fontSize: isMobile ? "14px" : "16px",
-                    color: "#DCE7FC",
+                    fontSize: isMobile ? "14px" : "15.5px",
+                    color: "#D1D5DB",
                     marginBottom: "22px",
                     lineHeight: 1.6,
                   }}
                 >
-                  IT융합대학의 음악을 사랑하는 사람들이 모인 동아리 입니다
+                  IT융합대학의 음악을 사랑하는 사람들이 모인 동아리입니다.
                 </p>
 
-                <div style={{ marginBottom: isMobile ? "26px" : "36px" }}>
+                <div style={{ marginBottom: isMobile ? "24px" : "32px" }}>
                   <button
                     type="button"
                     onClick={openAbout}
-                    className="magic-btn"
+                    className="clean-btn"
                     style={{
-                      padding: "11px 20px",
-                      fontSize: "13px",
+                      padding: "10px 18px",
+                      fontSize: "13.5px",
                       fontWeight: 700,
-                      color: "#1B2E68",
+                      color: "#111827",
                       backgroundColor: "#FFFFFF",
                       border: "none",
-                      borderRadius: "999px",
+                      borderRadius: "8px",
                       cursor: "pointer",
                     }}
                   >
@@ -4172,53 +4346,53 @@ export default function App() {
                   style={{
                     display: "grid",
                     gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)",
-                    gap: isMobile ? "18px" : "24px",
-                    borderTop: "1px solid rgba(255, 255, 255, 0.2)",
-                    paddingTop: "24px",
+                    gap: isMobile ? "16px" : "24px",
+                    borderTop: "1px solid rgba(255, 255, 255, 0.15)",
+                    paddingTop: "22px",
                   }}
                 >
                   <div>
                     <div
                       style={{
-                        fontSize: isMobile ? "26px" : "32px",
+                        fontSize: isMobile ? "24px" : "30px",
                         fontWeight: 800,
                       }}
                     >
-                      12+
+                      1988~
                     </div>
                     <div
                       style={{
                         fontSize: "13px",
-                        color: "#BED0FA",
+                        color: "#9CA3AF",
                         marginTop: "4px",
                       }}
                     >
-                      이번 학기 프로젝트
+                      38년 전통 단과대 밴드
                     </div>
                   </div>
                   <div>
                     <div
                       style={{
-                        fontSize: isMobile ? "26px" : "32px",
+                        fontSize: isMobile ? "24px" : "30px",
                         fontWeight: 800,
                       }}
                     >
-                      45
+                      43명
                     </div>
                     <div
                       style={{
                         fontSize: "13px",
-                        color: "#BED0FA",
+                        color: "#9CA3AF",
                         marginTop: "4px",
                       }}
                     >
-                      함께하는 멤버
+                      함께하는 동아리원
                     </div>
                   </div>
                   <div>
                     <div
                       style={{
-                        fontSize: isMobile ? "26px" : "32px",
+                        fontSize: isMobile ? "24px" : "30px",
                         fontWeight: 800,
                       }}
                     >
@@ -4227,11 +4401,11 @@ export default function App() {
                     <div
                       style={{
                         fontSize: "13px",
-                        color: "#BED0FA",
+                        color: "#9CA3AF",
                         marginTop: "4px",
                       }}
                     >
-                      동아리 정기모임
+                      정기모임 & 합주
                     </div>
                   </div>
                 </div>
@@ -4241,12 +4415,11 @@ export default function App() {
             {/* 2. 소식 섹션 */}
             <RevealSection id="news">
               <div
-                className="magic-card"
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: isMobile ? "22px" : "28px",
-                  padding: isMobile ? "28px 22px" : "48px",
-                  border: "1px solid #C4D2F2",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "16px",
+                  padding: isMobile ? "26px 20px" : "42px 44px",
+                  border: "1px solid #E5E7EB",
                 }}
               >
                 <div
@@ -4256,7 +4429,7 @@ export default function App() {
                     justifyContent: "space-between",
                     alignItems: isMobile ? "flex-start" : "flex-end",
                     gap: "6px",
-                    marginBottom: "24px",
+                    marginBottom: "22px",
                   }}
                 >
                   <div>
@@ -4264,18 +4437,18 @@ export default function App() {
                       style={{
                         fontSize: "12px",
                         fontWeight: 700,
-                        letterSpacing: "0.08em",
-                        color: "#2C4696",
+                        letterSpacing: "0.06em",
+                        color: "#D97706",
                       }}
                     >
                       NOTICE
                     </span>
                     <h2
                       style={{
-                        fontSize: isMobile ? "24px" : "32px",
+                        fontSize: isMobile ? "22px" : "28px",
                         fontWeight: 800,
-                        marginTop: "6px",
-                        color: "#1B2E68",
+                        marginTop: "4px",
+                        color: "#111827",
                       }}
                     >
                       요즘 새벽소리에서는
@@ -4287,14 +4460,14 @@ export default function App() {
                     style={{
                       background: "transparent",
                       border: "none",
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      color: "#2C4696",
+                      fontSize: "12.5px",
+                      fontWeight: 600,
+                      color: "#4B5563",
                       cursor: "pointer",
                       padding: 0,
                     }}
                   >
-                    모든 공지는 회원 공간에서 확인 →
+                    전체 공지사항은 회원 공간에서 확인 →
                   </button>
                 </div>
 
@@ -4303,18 +4476,18 @@ export default function App() {
                     num: "01",
                     title: "2027 신입 회원 모집",
                     desc: "새벽소리와 함께할 신입 회원을 기다립니다.",
-                    date: "3월 10일 ( )",
+                    date: "3월 10일",
                   },
                   {
                     num: "02",
                     title: "18번째 정기공연 찬란",
-                    desc: "새벽소리 18번째 정기공연 찬란을 보헤미안 극장에서 잘 마쳤습니다",
+                    desc: "새벽소리 18번째 정기공연 찬란을 보헤미안 극장에서 잘 마쳤습니다.",
                     date: "11월 7일 (토)",
                   },
                   {
                     num: "03",
                     title: "새벽소리 겨울 야유회",
-                    desc: "새벽소리에서 가는 2026 마지막 야유회 즐길준비 되셨나요~??",
+                    desc: "새벽소리에서 가는 2026 마지막 야유회 즐길 준비 되셨나요~??",
                     date: "12월 28~29일 (월,화)",
                   },
                 ].map((item, idx) => (
@@ -4325,40 +4498,38 @@ export default function App() {
                       flexDirection: isMobile ? "column" : "row",
                       justifyContent: "space-between",
                       alignItems: isMobile ? "flex-start" : "center",
-                      padding: "20px 0",
-                      borderTop: "1px solid #DCE5F8",
-                      borderBottom: idx === 2 ? "1px solid #DCE5F8" : "none",
-                      gap: isMobile ? "10px" : "20px",
+                      padding: "18px 0",
+                      borderTop: "1px solid #F3F4F6",
+                      borderBottom: idx === 2 ? "1px solid #F3F4F6" : "none",
+                      gap: isMobile ? "8px" : "20px",
                     }}
                   >
                     <div
                       style={{
                         display: "flex",
-                        gap: isMobile ? "12px" : "20px",
+                        gap: isMobile ? "12px" : "18px",
                         alignItems: "flex-start",
                         flex: 1,
-                        textAlign: "left",
                       }}
                     >
                       <span
                         style={{
-                          fontSize: "14px",
+                          fontSize: "13.5px",
                           fontWeight: 800,
-                          color: "#2C4696",
+                          color: "#D97706",
                           paddingTop: "2px",
                           flexShrink: 0,
                         }}
                       >
                         {item.num}
                       </span>
-                      <div style={{ width: "100%", textAlign: "left" }}>
+                      <div>
                         <div
                           style={{
-                            fontSize: isMobile ? "16px" : "18px",
+                            fontSize: isMobile ? "16px" : "17.5px",
                             fontWeight: 700,
-                            color: "#1B2E68",
-                            marginBottom: "6px",
-                            textAlign: "left",
+                            color: "#111827",
+                            marginBottom: "4px",
                           }}
                         >
                           {item.title}
@@ -4366,9 +4537,8 @@ export default function App() {
                         <div
                           style={{
                             fontSize: isMobile ? "13px" : "14px",
-                            color: "#3F5494",
+                            color: "#4B5563",
                             lineHeight: 1.5,
-                            textAlign: "left",
                             wordBreak: "keep-all",
                           }}
                         >
@@ -4379,9 +4549,9 @@ export default function App() {
                     <span
                       style={{
                         fontSize: "12px",
-                        color: "#5E73AD",
+                        color: "#6B7280",
                         whiteSpace: "nowrap",
-                        paddingLeft: isMobile ? "28px" : "0",
+                        paddingLeft: isMobile ? "26px" : "0",
                         flexShrink: 0,
                       }}
                     >
@@ -4396,32 +4566,31 @@ export default function App() {
             <RevealSection id="schedule">
               <div
                 style={{
-                  background:
-                    "linear-gradient(135deg, #D1E1FA 0%, #DCE0F9 100%)",
-                  borderRadius: isMobile ? "22px" : "28px",
-                  padding: isMobile ? "28px 22px" : "48px",
-                  border: "1px solid #BDD0F5",
+                  backgroundColor: "#F3F4F6",
+                  borderRadius: "16px",
+                  padding: isMobile ? "26px 20px" : "42px 44px",
+                  border: "1px solid #E5E7EB",
                 }}
               >
                 <span
                   style={{
                     fontSize: "12px",
                     fontWeight: 700,
-                    letterSpacing: "0.08em",
-                    color: "#2C4696",
+                    letterSpacing: "0.06em",
+                    color: "#D97706",
                   }}
                 >
                   SCHEDULE
                 </span>
                 <h2
                   style={{
-                    fontSize: isMobile ? "24px" : "32px",
+                    fontSize: isMobile ? "22px" : "28px",
                     fontWeight: 800,
-                    margin: "6px 0 22px",
-                    color: "#1B2E68",
+                    margin: "4px 0 20px",
+                    color: "#111827",
                   }}
                 >
-                  주요일정
+                  주요 일정
                 </h2>
 
                 <div
@@ -4445,17 +4614,17 @@ export default function App() {
                     {
                       date: "12월 28~29일",
                       title: "겨울 야유회",
-                      place: "순천?",
+                      place: "순천",
                     },
                   ].map((sched) => (
                     <div
                       key={sched.title}
-                      className="magic-card"
+                      className="clean-card"
                       style={{
-                        backgroundColor: "rgba(255, 255, 255, 0.94)",
-                        borderRadius: "18px",
+                        backgroundColor: "#FFFFFF",
+                        borderRadius: "12px",
                         padding: "20px",
-                        border: "1px solid #C4D2F2",
+                        border: "1px solid #E5E7EB",
                       }}
                     >
                       <span
@@ -4463,10 +4632,10 @@ export default function App() {
                           display: "inline-block",
                           fontSize: "12px",
                           fontWeight: 700,
-                          color: "#22387A",
-                          backgroundColor: "#DCE7FC",
-                          padding: "4px 10px",
-                          borderRadius: "999px",
+                          color: "#92400E",
+                          backgroundColor: "#FEF3C7",
+                          padding: "3px 9px",
+                          borderRadius: "6px",
                           marginBottom: "10px",
                         }}
                       >
@@ -4476,7 +4645,7 @@ export default function App() {
                         style={{
                           fontSize: "16px",
                           fontWeight: 700,
-                          color: "#1B2E68",
+                          color: "#111827",
                           marginBottom: "6px",
                         }}
                       >
@@ -4485,7 +4654,7 @@ export default function App() {
                       <p
                         style={{
                           fontSize: "13px",
-                          color: "#4B619E",
+                          color: "#6B7280",
                           margin: 0,
                         }}
                       >
@@ -4497,15 +4666,14 @@ export default function App() {
               </div>
             </RevealSection>
 
-            {/* 4. 사진 섹션 + 인스타그램 & 유튜브 링크 연결 */}
+            {/* 4. 사진 섹션 + 추천곡 배너 연결 */}
             <RevealSection id="gallery">
               <div
-                className="magic-card"
                 style={{
-                  backgroundColor: "rgba(255, 255, 255, 0.94)",
-                  borderRadius: isMobile ? "22px" : "28px",
-                  padding: isMobile ? "28px 22px" : "48px",
-                  border: "1px solid #C4D2F2",
+                  backgroundColor: "#FFFFFF",
+                  borderRadius: "16px",
+                  padding: isMobile ? "26px 20px" : "42px 44px",
+                  border: "1px solid #E5E7EB",
                 }}
               >
                 <div
@@ -4515,7 +4683,7 @@ export default function App() {
                     justifyContent: "space-between",
                     alignItems: isMobile ? "flex-start" : "flex-end",
                     gap: "10px",
-                    marginBottom: "22px",
+                    marginBottom: "20px",
                   }}
                 >
                   <div>
@@ -4523,18 +4691,18 @@ export default function App() {
                       style={{
                         fontSize: "12px",
                         fontWeight: 700,
-                        letterSpacing: "0.08em",
-                        color: "#2C4696",
+                        letterSpacing: "0.06em",
+                        color: "#D97706",
                       }}
                     >
                       OUR MOMENTS
                     </span>
                     <h2
                       style={{
-                        fontSize: isMobile ? "24px" : "32px",
+                        fontSize: isMobile ? "22px" : "28px",
                         fontWeight: 800,
-                        marginTop: "6px",
-                        color: "#1B2E68",
+                        marginTop: "4px",
+                        color: "#111827",
                       }}
                     >
                       우리가 함께한 순간
@@ -4558,11 +4726,11 @@ export default function App() {
                         gap: "6px",
                         fontSize: "13px",
                         fontWeight: 700,
-                        color: "#22387A",
+                        color: "#374151",
                         textDecoration: "none",
                       }}
                     >
-                      <InstagramIcon size={15} />
+                      <InstagramIcon size={14} />
                       <span>@daybreak_sound ↗</span>
                     </a>
                     <a
@@ -4575,11 +4743,11 @@ export default function App() {
                         gap: "6px",
                         fontSize: "13px",
                         fontWeight: 700,
-                        color: "#22387A",
+                        color: "#374151",
                         textDecoration: "none",
                       }}
                     >
-                      <YoutubeIcon size={15} />
+                      <YoutubeIcon size={14} />
                       <span>@Chanhyeok_ss ↗</span>
                     </a>
                   </div>
@@ -4592,13 +4760,13 @@ export default function App() {
                     gap: "16px",
                   }}
                 >
-                  <div style={{ borderRadius: "18px", overflow: "hidden" }}>
+                  <div style={{ borderRadius: "12px", overflow: "hidden" }}>
                     <img
                       src={clubPhoto}
                       alt="함께한 순간 1"
                       style={{
                         width: "100%",
-                        height: isMobile ? "220px" : "340px",
+                        height: isMobile ? "220px" : "330px",
                         objectFit: "cover",
                         display: "block",
                       }}
@@ -4606,9 +4774,8 @@ export default function App() {
                   </div>
                   <div
                     style={{
-                      borderRadius: "18px",
-                      background:
-                        "linear-gradient(155deg, #1E3A8A 0%, #3B49C8 55%, #6B46C1 100%)",
+                      borderRadius: "12px",
+                      backgroundColor: "#111827",
                       display: "flex",
                       flexDirection: "column",
                       justifyContent: "space-between",
@@ -4617,90 +4784,82 @@ export default function App() {
                       color: "#FFFFFF",
                     }}
                   >
-                    <div
-                      style={{
-                        display: "flex",
-                        flexWrap: "wrap",
-                        gap: "8px",
-                      }}
-                    >
-                      <a
-                        href={INSTAGRAM_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          backgroundColor: "rgba(255, 255, 255, 0.18)",
-                          color: "#FFFFFF",
-                          padding: "7px 12px",
-                          borderRadius: "999px",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          textDecoration: "none",
-                        }}
-                      >
-                        <InstagramIcon size={14} />
-                        <span>Instagram</span>
-                      </a>
-                      <a
-                        href={YOUTUBE_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        style={{
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: "6px",
-                          backgroundColor: "rgba(255, 255, 255, 0.18)",
-                          color: "#FFFFFF",
-                          padding: "7px 12px",
-                          borderRadius: "999px",
-                          fontSize: "12px",
-                          fontWeight: 700,
-                          textDecoration: "none",
-                        }}
-                      >
-                        <YoutubeIcon size={14} />
-                        <span>YouTube</span>
-                      </a>
-                    </div>
-
                     <div>
                       <div
                         style={{
-                          fontSize: "12px",
+                          fontSize: "11.5px",
                           fontWeight: 700,
-                          color: "#BED0FA",
-                          marginBottom: "6px",
+                          color: "#FDE68A",
+                          marginBottom: "8px",
                         }}
                       >
-                        2026 ARCHIVE
+                        NEXT CONCERT SETLIST
                       </div>
                       <div
                         style={{
-                          fontSize: "17px",
+                          fontSize: "18px",
                           fontWeight: 800,
-                          lineHeight: 1.4,
+                          lineHeight: 1.45,
                           marginBottom: "10px",
+                          wordBreak: "keep-all",
                         }}
                       >
-                        연습실의 밤부터
+                        다음 정기공연에서
                         <br />
-                        무대 위의 순간까지
+                        듣고 싶은 노래가 있나요?
                       </div>
+                      <p
+                        style={{
+                          fontSize: "13px",
+                          color: "#D1D5DB",
+                          lineHeight: 1.5,
+                          margin: 0,
+                          wordBreak: "keep-all",
+                        }}
+                      >
+                        학우 여러분의 신청곡을 받아 정기공연 셋리스트에 반영합니다.
+                      </p>
+                    </div>
+
+                    <div
+                      style={{
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "8px",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={openSongs}
+                        className="clean-btn"
+                        style={{
+                          padding: "11px 16px",
+                          fontSize: "13.5px",
+                          fontWeight: 700,
+                          backgroundColor: "#FFFFFF",
+                          color: "#111827",
+                          border: "none",
+                          borderRadius: "8px",
+                          cursor: "pointer",
+                          textAlign: "center",
+                        }}
+                      >
+                        정기공연 노래 추천하기 →
+                      </button>
                       <a
                         href={YOUTUBE_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         style={{
-                          fontSize: "13px",
-                          fontWeight: 700,
-                          color: "#DCE7FC",
+                          fontSize: "12.5px",
+                          fontWeight: 600,
+                          color: "#9CA3AF",
                           textDecoration: "none",
+                          textAlign: "center",
+                          paddingTop: "4px",
                         }}
                       >
-                        공식 유튜브 영상 보러가기 →
+                        지난 정기공연 영상 보러가기 ↗
                       </a>
                     </div>
                   </div>
@@ -4712,15 +4871,15 @@ export default function App() {
           {/* 하단 푸터 */}
           <footer
             style={{
-              maxWidth: "1040px",
+              maxWidth: "1020px",
               margin: "0 auto",
-              padding: isMobile ? "24px 20px 44px" : "28px 96px 56px 48px",
-              borderTop: "1px solid #C4D2F2",
+              padding: isMobile ? "24px 20px 44px" : "28px 88px 52px 48px",
+              borderTop: "1px solid #E5E7EB",
               display: "flex",
               flexDirection: "column",
               gap: "10px",
               fontSize: "12px",
-              color: "#4B619E",
+              color: "#6B7280",
             }}
           >
             <div
@@ -4735,13 +4894,13 @@ export default function App() {
               <div>
                 <strong
                   style={{
-                    color: "#1B2E68",
+                    color: "#111827",
                     fontSize: "13px",
                   }}
                 >
                   새벽소리.
                 </strong>{" "}
-                — IT융합대학 4층 4208호
+                — 조선대학교 IT융합대학 4층 4208호
               </div>
               <div
                 style={{
@@ -4758,9 +4917,9 @@ export default function App() {
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "6px",
-                    color: "#22387A",
-                    fontWeight: 700,
+                    gap: "5px",
+                    color: "#374151",
+                    fontWeight: 600,
                     textDecoration: "none",
                   }}
                 >
@@ -4774,9 +4933,9 @@ export default function App() {
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "6px",
-                    color: "#22387A",
-                    fontWeight: 700,
+                    gap: "5px",
+                    color: "#374151",
+                    fontWeight: 600,
                     textDecoration: "none",
                   }}
                 >
@@ -4792,7 +4951,7 @@ export default function App() {
                 flexWrap: "wrap",
                 gap: isMobile ? "4px 12px" : "4px 18px",
                 fontSize: "11.5px",
-                color: "#576EA8",
+                color: "#4B5563",
                 lineHeight: 1.6,
               }}
             >
@@ -4801,7 +4960,7 @@ export default function App() {
               <span>총무 김나연 010-7610-5351</span>
             </div>
 
-            <div style={{ fontSize: "11px", color: "#687FB8" }}>
+            <div style={{ fontSize: "11px", color: "#9CA3AF" }}>
               궁금한 점이나 가입 문의는 언제든 편하게 연락 주세요!
             </div>
           </footer>
